@@ -257,6 +257,8 @@ def refresh_credit_value() -> float:
 	when Twilio cannot be reached."""
 	from press.messaging import twilio
 
+	if not enabled():
+		return credit_usd()
 	s = frappe.get_single(SETTINGS)
 	try:
 		us = twilio.country_price("US")
