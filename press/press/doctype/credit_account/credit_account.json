@@ -1,0 +1,101 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"site",
+		"billable",
+		"packs",
+		"column_break_1",
+		"balance",
+		"last_granted"
+	],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "billable",
+			"fieldtype": "Check",
+			"label": "Billable",
+			"default": "1",
+			"in_list_view": 1,
+			"description": "Off for sandbox and test sites: their statements are posted as not billable (agora 014 §2)."
+		},
+		{
+			"fieldname": "packs",
+			"fieldtype": "Int",
+			"label": "Credit Packs per Month",
+			"default": "0",
+			"description": "Set from the school's contract on aretenic.com."
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "balance",
+			"fieldtype": "Float",
+			"label": "Balance",
+			"precision": "2",
+			"read_only": 1,
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "last_granted",
+			"fieldtype": "Data",
+			"label": "Last Granted Period",
+			"read_only": 1
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "Credit Account",
+	"owner": "Administrator",
+	"sort_field": "modified",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "A school site's credits (Aretenic 045c §6). Grants and use are their own records; the balance is kept for display.",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	],
+	"autoname": "field:site",
+	"in_create": 1
+}

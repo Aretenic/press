@@ -1,0 +1,126 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"enabled",
+		"base_url",
+		"anthropic_api_key",
+		"help_api_key",
+		"limits_section",
+		"max_output_tokens",
+		"web_search_usd_per_1000",
+		"column_break_1",
+		"help_site_monthly_usd",
+		"help_user_daily_questions",
+		"help_classify_model",
+		"help_answer_model",
+		"help_enabled"
+	],
+	"fields": [
+		{
+			"fieldname": "enabled",
+			"fieldtype": "Check",
+			"label": "Enabled",
+			"default": "0",
+			"description": "Serve hosted AI to Aretenic sites (Aretenic ADR 065b)."
+		},
+		{
+			"fieldname": "base_url",
+			"fieldtype": "Data",
+			"label": "Base URL",
+			"description": "What sites call, e.g. https://ai.aretenic.com/ai. Pushed into each site's config."
+		},
+		{
+			"fieldname": "anthropic_api_key",
+			"fieldtype": "Password",
+			"label": "Anthropic API Key",
+			"description": "For schools' AI tasks. Training off, shortest retention (065b §7)."
+		},
+		{
+			"fieldname": "help_api_key",
+			"fieldtype": "Password",
+			"label": "Help API Key",
+			"description": "A separate key with its own spending limit, for in-app help (102 §5)."
+		},
+		{
+			"fieldname": "limits_section",
+			"fieldtype": "Section Break",
+			"label": "Limits"
+		},
+		{
+			"fieldname": "max_output_tokens",
+			"fieldtype": "Int",
+			"label": "Max Output Tokens per Call",
+			"default": "16000"
+		},
+		{
+			"fieldname": "web_search_usd_per_1000",
+			"fieldtype": "Float",
+			"label": "Web Search Price per 1,000 (USD)",
+			"default": "10",
+			"precision": "4"
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "help_site_monthly_usd",
+			"fieldtype": "Float",
+			"label": "Help: Monthly Cap per Site (USD)",
+			"default": "5",
+			"precision": "2"
+		},
+		{
+			"fieldname": "help_user_daily_questions",
+			"fieldtype": "Int",
+			"label": "Help: Questions per User per Day",
+			"default": "30"
+		},
+		{
+			"fieldname": "help_classify_model",
+			"fieldtype": "Data",
+			"label": "Help: Deciding Model",
+			"default": "claude-haiku-5-5",
+			"description": "Decides whether a question is about the software and covered by a chapter (102 §6)."
+		},
+		{
+			"fieldname": "help_answer_model",
+			"fieldtype": "Data",
+			"label": "Help: Answering Model",
+			"default": "claude-sonnet-5-5"
+		},
+		{
+			"fieldname": "help_enabled",
+			"fieldtype": "Check",
+			"label": "Help: Enabled",
+			"default": "0"
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "AI Proxy Settings",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "Hosted AI for Aretenic sites (065b): our provider keys behind a proxy, cost counted in credits.",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1
+		}
+	],
+	"issingle": 1
+}

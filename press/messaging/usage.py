@@ -76,7 +76,17 @@ def report(site: str) -> dict:
 			"whatsapp_cost": used["whatsapp_cost"],
 		},
 		"numbers": frappe.db.count(m.NUMBER, {"account": m.account_for_site(site), "status": "approved"}),
+		# Credits replace the text allowance when they are on (045c §5-§6, amending 094 §8-§9).
+		"credits": _credits(site),
 	}
+
+
+def _credits(site: str) -> dict | None:
+	from press import credits
+
+	if not credits.enabled() or not frappe.db.exists(credits.ACCOUNT, site):
+		return None
+	return {"balance": credits.balance(site), "per_text": {"US": credits.text_credits("US")}}
 
 
 def emails_today(site: str) -> int:

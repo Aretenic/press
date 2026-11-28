@@ -1,0 +1,101 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"site",
+		"date",
+		"bucket",
+		"column_break_1",
+		"object_count",
+		"gb"
+	],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "date",
+			"fieldtype": "Date",
+			"label": "Date",
+			"reqd": 1,
+			"in_list_view": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "bucket",
+			"fieldtype": "Data",
+			"label": "Bucket",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "object_count",
+			"fieldtype": "Int",
+			"label": "Objects",
+			"default": "0",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "gb",
+			"fieldtype": "Float",
+			"label": "GB",
+			"precision": "3",
+			"in_list_view": 1,
+			"description": "Objects and their metadata, in GB (bytes would overflow an Int column)."
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "R2 Media Usage",
+	"owner": "Administrator",
+	"sort_field": "date",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "A school's media bucket on one day, from Cloudflare's analytics (Aretenic ADR 045b §3). Cloudflare keeps 31 days; this keeps the history.",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	],
+	"autoname": "Prompt",
+	"in_create": 1
+}

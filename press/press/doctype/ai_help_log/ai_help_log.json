@@ -1,0 +1,156 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"site",
+		"user_key",
+		"outcome",
+		"language",
+		"route",
+		"column_break_1",
+		"chapters",
+		"top_chapter",
+		"usd_cost",
+		"ticket",
+		"texts_cleared",
+		"text_section",
+		"question",
+		"answer",
+		"versions"
+	],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "user_key",
+			"fieldtype": "Data",
+			"label": "User Key",
+			"search_index": 1,
+			"description": "A hash of the asker; the name and email go only into a ticket the user sends."
+		},
+		{
+			"fieldname": "outcome",
+			"fieldtype": "Select",
+			"label": "Outcome",
+			"options": "Answered\nOff topic\nNot covered\nCapped\nEscalated\nFailed",
+			"in_list_view": 1,
+			"in_standard_filter": 1
+		},
+		{
+			"fieldname": "language",
+			"fieldtype": "Data",
+			"label": "Language"
+		},
+		{
+			"fieldname": "route",
+			"fieldtype": "Data",
+			"label": "Page"
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "chapters",
+			"fieldtype": "Small Text",
+			"label": "Chapters Cited"
+		},
+		{
+			"fieldname": "top_chapter",
+			"fieldtype": "Data",
+			"label": "Top Chapter",
+			"description": "The best match, used to group gaps by topic (102 §8)."
+		},
+		{
+			"fieldname": "usd_cost",
+			"fieldtype": "Currency",
+			"label": "Our Cost",
+			"options": "USD",
+			"default": "0"
+		},
+		{
+			"fieldname": "ticket",
+			"fieldtype": "Data",
+			"label": "Ticket"
+		},
+		{
+			"fieldname": "texts_cleared",
+			"fieldtype": "Check",
+			"label": "Texts Cleared",
+			"default": "0",
+			"description": "After 90 days only the counts stay (102 §9)."
+		},
+		{
+			"fieldname": "text_section",
+			"fieldtype": "Section Break",
+			"label": "Exchange"
+		},
+		{
+			"fieldname": "question",
+			"fieldtype": "Small Text",
+			"label": "Question"
+		},
+		{
+			"fieldname": "answer",
+			"fieldtype": "Long Text",
+			"label": "Answer"
+		},
+		{
+			"fieldname": "versions",
+			"fieldtype": "Small Text",
+			"label": "App Versions"
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "AI Help Log",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "One question to the in-app help (Aretenic ADR 102). Kept 90 days, then counts only.",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	],
+	"autoname": "hash",
+	"in_create": 1
+}

@@ -23,9 +23,11 @@ import re
 
 import frappe
 import phonenumbers
+from frappe.utils import flt
 from phonenumbers import shortnumberinfo
 from werkzeug.wrappers import Response
 
+from press import credits
 from press import messaging as m
 from press.geocoding.proxy import ip_matches
 from press.messaging import forward, registration, segments, sns, twilio, usage
@@ -155,14 +157,16 @@ def send_text(account, body: dict) -> dict:
 	domestic = region in m.ALLOWANCE_REGIONS and not whatsapp
 	texts = segments.count(text)
 	check_sender(account, whatsapp, domestic, region)
-	if (
-		domestic
-		and not body.get("verification")
-		and account.overuse != "keep"
-		and usage.texts_left(account.site) < texts
-	):
-		usage.count(account.site, "refused")
-		raise Refused(422, "over_allowance", "This month's texts are used up")
+	# Credits (045c §5-§6, amending 094 §8-§9): every country spends from the same balance. A school
+	# that chose to stop is refused before the send; a verification code always goes.
+	if not body.get("verification") and account.overuse != "keep":
+		if credits.enabled():
+			short = not credits.can_afford(account.site, texts * credits.text_credits(region, whatsapp))
+		else:
+			short = domestic and usage.texts_left(account.site) < texts
+		if short:
+			usage.count(account.site, "refused")
+			raise Refused(422, "over_allowance", "The school's texts are used up")
 	from_number = None
 	if not whatsapp and body.get("purpose") == "Promotional":
 		from_number = approved_number(account, "Promotional")
@@ -213,6 +217,9 @@ def countries(account) -> set[str]:
 
 
 def record(account, region: str, whatsapp: bool, domestic: bool, texts: int) -> None:
+	if credits.enabled():
+		record_credits(account, region, whatsapp, domestic, texts)
+		return
 	s = m.settings()
 	margin = 1 + (s.margin_percent or 0) / 100
 	if whatsapp:
@@ -230,6 +237,28 @@ def record(account, region: str, whatsapp: bool, domestic: bool, texts: int) -> 
 	if before > 0 >= before - texts:
 		forward.site_event(account.site, {"kind": "texts_spent"})
 		m.alert(f"{account.site} used its texts", "The month's included texts are used up.")
+
+
+def record_credits(account, region: str, whatsapp: bool, domestic: bool, texts: int) -> None:
+	"""Count the activity as before, and spend credits for it at our cost (045c §5)."""
+	if whatsapp:
+		usage.count(account.site, "whatsapp_messages")
+	elif domestic:
+		usage.count(account.site, "texts", texts)
+	else:
+		usage.count(account.site, "international_texts", texts)
+	units = 1 if whatsapp else texts
+	before = credits.balance(account.site)
+	spent = credits.spend(
+		account.site,
+		"Messaging",
+		f"{'whatsapp' if whatsapp else 'sms'}:{region}",
+		units,
+		units * credits.text_usd(region, whatsapp),
+	)
+	if before > 0 >= spent["balance"]:
+		forward.site_event(account.site, {"kind": "texts_spent"})
+		m.alert(f"{account.site} used its credits", "The school's credit balance is spent.")
 
 
 def save_settings(account, body: dict) -> dict:
@@ -347,6 +376,14 @@ def ses_events() -> Response:
 	return Response("", status=204)
 
 
+def count_sent(site: str, event: dict) -> None:
+	"""Count sent email, and spend credits for it when they are on (045c §5)."""
+	sent = len((event.get("mail") or {}).get("destination") or []) or 1
+	usage.count(site, "emails", sent)
+	if credits.enabled():
+		credits.spend(site, "Messaging", "email", sent, sent * flt(credits.settings().email_usd))
+
+
 def on_ses_event(event: dict) -> None:
 	tags = (event.get("mail") or {}).get("tags") or {}
 	config_set = (tags.get("ses:configuration-set") or [None])[0]
@@ -361,7 +398,7 @@ def on_ses_event(event: dict) -> None:
 		return
 	kind = event.get("eventType") or event.get("notificationType")
 	if kind == "Send":
-		usage.count(site, "emails", len((event.get("mail") or {}).get("destination") or []) or 1)
+		count_sent(site, event)
 	elif kind == "Bounce":
 		bounce = event.get("bounce") or {}
 		permanent = bounce.get("bounceType") == "Permanent"

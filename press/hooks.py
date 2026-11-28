@@ -215,7 +215,11 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
-	"weekly_long": ["press.press.doctype.marketplace_app.events.auto_review_for_missing_steps"],
+	"weekly_long": [
+		"press.press.doctype.marketplace_app.events.auto_review_for_missing_steps",
+		# ARETENIC (ADR 102 §8): what the help could not answer, to agora
+		"press.ai.help.weekly_gaps",
+	],
 	"daily": [
 		"press.experimental.doctype.referral_bonus.referral_bonus.credit_referral_bonuses",
 		"press.press.doctype.log_counter.log_counter.record_counts",
@@ -232,6 +236,13 @@ scheduler_events = {
 		"press.press.doctype.server.server.process_running_benches_on_server",
 		# ARETENIC (ADR 094 §7): lift daily-limit pauses, let healthy schools send more
 		"press.messaging.reputation.daily",
+		# ARETENIC (ADR 045c §6, agora 014 §2): close expired credit grants; post what aretenic.com missed
+		"press.credits.expire_grants",
+		# ARETENIC (ADR 045b §3): each school's media bucket size, from Cloudflare's analytics
+		"press.r2.usage.daily",
+		"press.credits.statements.retry_failed",
+		# ARETENIC (ADR 102 §9): clear help questions and answers after 90 days
+		"press.ai.help.clear_old",
 	],
 	"daily_long": [
 		"press.press.doctype.site_adoption_snapshot.site_adoption_snapshot.record_daily_snapshot",
@@ -333,6 +344,15 @@ scheduler_events = {
 	"cron": {
 		# ARETENIC (ADR 094 §8): last month's messaging statements
 		"0 3 1 * *": ["press.messaging.usage.monthly_statements"],
+		# ARETENIC (ADR 045c §4): each school's FTE, read late so a month's last day is in
+		"30 23 * * *": ["press.credits.statements.daily_fte"],
+		# ARETENIC (ADR 045c §5-§6, agora 014 §2): last month's usage statements, then this month's
+		# credit value and grants
+		"15 3 1 * *": [
+			"press.credits.statements.monthly_statements",
+			"press.credits.refresh_credit_value",
+			"press.credits.monthly_grants",
+		],
 		"1-59/2 * * * *": [
 			"press.press.doctype.incident.incident.validate_incidents",
 		],
@@ -521,6 +541,8 @@ on_login = "press.overrides.on_login"
 before_request = [
 	# ARETENIC (ADR 053): first, so no other hook sees a proxy token as a login attempt
 	"press.geocoding.proxy.before_request",
+	# ARETENIC (ADR 065b): the same for the hosted AI proxy
+	"press.ai.proxy.before_request",
 	# ARETENIC (ADR 094): the same for the messaging proxy
 	"press.messaging.proxy.before_request",
 	"press.overrides.before_request",
@@ -544,6 +566,8 @@ auth_hooks = ["press.auth.hook"]
 page_renderer = [
 	"press.metrics.MetricsRenderer",
 	"press.geocoding.proxy.GeocodingProxyRenderer",
+	# ARETENIC (ADR 065b): hosted AI for Aretenic sites
+	"press.ai.proxy.AIProxyRenderer",
 	"press.messaging.proxy.MessagingProxyRenderer",
 ]
 
@@ -616,6 +640,8 @@ persistent_cache_keys = [
 before_migrate = ["press.overrides.before_after_migrate"]
 after_migrate = [
 	"press.overrides.before_after_migrate",
+	# ARETENIC (ADR 065b §3): the price of each allowed model, created once
+	"press.ai.seed_prices",
 	"press.api.account.clear_country_list_cache",
 	"press.access.core_permissions.sync_core_permissions",
 	"press.sanity.checks",

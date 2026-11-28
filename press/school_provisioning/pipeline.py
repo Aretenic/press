@@ -109,6 +109,15 @@ def _set_status(doc, status):
 	doc.save(ignore_permissions=True)
 	if status == "Live":
 		post_status(doc, doc.steps[-1], live=True)
+		open_credits(doc)
+
+
+def open_credits(doc):
+	"""A live school gets its credit account and first grant (ADR 045c §6)."""
+	from press import credits
+
+	if credits.enabled() and doc.site:
+		credits.ensure_account(doc.site)
 
 
 # --- Steps -----------------------------------------------------------------------------------

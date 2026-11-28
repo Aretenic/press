@@ -80,6 +80,7 @@
 		"r2_storage_section",
 		"r2_account_id",
 		"r2_api_token",
+		"r2_analytics_token",
 		"column_break_r2",
 		"r2_press_access_key_id",
 		"r2_press_secret_access_key",
@@ -2023,6 +2024,12 @@
 			"label": "R2 API Token"
 		},
 		{
+			"fieldname": "r2_analytics_token",
+			"fieldtype": "Password",
+			"label": "R2 Analytics Token",
+			"description": "Read-only (Account Analytics Read). Reads each school's media bucket size daily for usage statements (Aretenic ADR 045b §3). Never the token that creates buckets."
+		},
+		{
 			"fieldname": "column_break_r2",
 			"fieldtype": "Column Break"
 		},
@@ -2065,7 +2072,7 @@
 	],
 	"issingle": 1,
 	"links": [],
-	"modified": "2026-10-23 13:05:58.242982",
+	"modified": "2026-11-28 12:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Press",
 	"name": "Press Settings",

@@ -594,6 +594,11 @@ class Site(Document, TagHelpers):
 		# ARETENIC (ADR 053 §3): a seminary site starts with its geocoding token in its config
 		ensure_site_geocoding(self)
 
+		from press.ai.tokens import ensure_site_ai
+
+		# ARETENIC (ADR 065b §2): an Aretenic site starts with its hosted-AI token in its config
+		ensure_site_ai(self)
+
 		if not self.setup_wizard_status_check_next_retry_on:
 			self.setup_wizard_status_check_next_retry_on = now_datetime()
 
@@ -5501,6 +5506,10 @@ def process_archive_site_job_update(job: "AgentJob"):
 
 	# ARETENIC (ADR 053 §5): before cleanup renames the site to <name>.archived
 	revoke(str(job.site), "Site archived")
+	from press.ai.tokens import revoke as revoke_ai
+
+	# ARETENIC (ADR 065b §2): the same for its hosted-AI token
+	revoke_ai(str(job.site), "Site archived")
 
 	# The backup is in the Archive Site job, even when the upstream job finishes last
 	archive_job = job if job.job_type == "Archive Site" else other_job
@@ -5538,6 +5547,10 @@ def process_install_app_site_job_update(job):
 
 		# ARETENIC (ADR 053 §3): installing seminary on an existing site issues its token
 		ensure_site_geocoding(site)
+		from press.ai.tokens import ensure_site_ai
+
+		# ARETENIC (ADR 065b §2): installing aretenic issues its hosted-AI token
+		ensure_site_ai(site)
 
 	if updated_status != site.status:
 		frappe.db.set_value("Site", job.site, "status", updated_status)
@@ -5712,6 +5725,11 @@ def process_rename_site_job_update(job):  # noqa: C901
 		# ARETENIC (ADR 053 §5): a renamed site gets a new token; the old one named the old site
 		if frappe.db.exists("Geocoding Token", {"site": job.site, "status": "Active"}):
 			provision(Site("Site", job.site), reason="Site renamed")
+		from press.ai.tokens import provision as provision_ai
+
+		# ARETENIC (ADR 065b §2): the same for its hosted-AI token
+		if frappe.db.exists("AI Token", {"site": job.site, "status": "Active"}):
+			provision_ai(Site("Site", job.site), reason="Site renamed")
 
 	elif "Failure" in (first, second):
 		updated_status = "Broken"

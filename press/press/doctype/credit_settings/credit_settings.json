@@ -1,0 +1,128 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"enabled",
+		"credit_section",
+		"credit_usd",
+		"carrier_fee_usd",
+		"credit_value_refreshed_on",
+		"email_usd",
+		"grant_section",
+		"base_grant",
+		"per_fte_grant",
+		"pack_size",
+		"expiry_months",
+		"statement_section",
+		"post_statements"
+	],
+	"fields": [
+		{
+			"fieldname": "enabled",
+			"fieldtype": "Check",
+			"label": "Enabled",
+			"default": "0",
+			"description": "Grant and spend credits for school sites (Aretenic 045c)."
+		},
+		{
+			"fieldname": "credit_section",
+			"fieldtype": "Section Break",
+			"label": "One credit"
+		},
+		{
+			"fieldname": "credit_usd",
+			"fieldtype": "Float",
+			"label": "Credit Value (USD)",
+			"default": "0.011",
+			"precision": "6",
+			"read_only": 1,
+			"description": "What one US/Canada text segment costs us: Twilio's US price plus the carrier fee. Refreshed monthly (045c §5)."
+		},
+		{
+			"fieldname": "carrier_fee_usd",
+			"fieldtype": "Float",
+			"label": "US Carrier Fee per Text (USD)",
+			"default": "0.003",
+			"precision": "6"
+		},
+		{
+			"fieldname": "credit_value_refreshed_on",
+			"fieldtype": "Date",
+			"label": "Refreshed On",
+			"read_only": 1
+		},
+		{
+			"fieldname": "email_usd",
+			"fieldtype": "Float",
+			"label": "Cost per Email (USD)",
+			"default": "0.0001",
+			"precision": "6"
+		},
+		{
+			"fieldname": "grant_section",
+			"fieldtype": "Section Break",
+			"label": "Monthly grant"
+		},
+		{
+			"fieldname": "base_grant",
+			"fieldtype": "Int",
+			"label": "Credits per School",
+			"default": "5000"
+		},
+		{
+			"fieldname": "per_fte_grant",
+			"fieldtype": "Int",
+			"label": "Credits per Billed FTE",
+			"default": "100"
+		},
+		{
+			"fieldname": "pack_size",
+			"fieldtype": "Int",
+			"label": "Credits per Pack",
+			"default": "5000"
+		},
+		{
+			"fieldname": "expiry_months",
+			"fieldtype": "Int",
+			"label": "Months Before Credits Expire",
+			"default": "12"
+		},
+		{
+			"fieldname": "statement_section",
+			"fieldtype": "Section Break",
+			"label": "Statements"
+		},
+		{
+			"fieldname": "post_statements",
+			"fieldtype": "Check",
+			"label": "Post Statements to aretenic.com",
+			"default": "0",
+			"description": "Uses the aretenic.com address and key in School Provisioning Settings (agora 014 §2)."
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "Credit Settings",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "How credits are valued and granted (Aretenic 045c §5-§6). Press holds no prices: aretenic.com prices credits.",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1
+		}
+	],
+	"issingle": 1
+}

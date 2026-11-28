@@ -1,0 +1,91 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": ["site", "code", "title", "audience", "hash", "text"],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "code",
+			"fieldtype": "Data",
+			"label": "Code",
+			"reqd": 1,
+			"in_list_view": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "title",
+			"fieldtype": "Data",
+			"label": "Title",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "audience",
+			"fieldtype": "Small Text",
+			"label": "Audience",
+			"description": "Role names, one per line."
+		},
+		{
+			"fieldname": "hash",
+			"fieldtype": "Data",
+			"label": "Hash"
+		},
+		{
+			"fieldname": "text",
+			"fieldtype": "Long Text",
+			"label": "Text",
+			"description": "The chapter as plain text, for search and answers."
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "AI Help Chapter",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "A site's software manual chapter, as the help reads it (Aretenic ADR 102 §4). Uploaded by the site when it changes.",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	],
+	"autoname": "hash",
+	"in_create": 1
+}

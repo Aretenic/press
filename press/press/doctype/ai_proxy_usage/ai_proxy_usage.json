@@ -1,0 +1,153 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"site",
+		"date",
+		"purpose",
+		"model",
+		"column_break_1",
+		"calls",
+		"refused",
+		"input_tokens",
+		"output_tokens",
+		"cache_read_tokens",
+		"cache_write_tokens",
+		"web_searches",
+		"usd_cost"
+	],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "date",
+			"fieldtype": "Date",
+			"label": "Date",
+			"reqd": 1,
+			"in_list_view": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "purpose",
+			"fieldtype": "Select",
+			"label": "Purpose",
+			"options": "Task\nHelp",
+			"reqd": 1,
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "model",
+			"fieldtype": "Data",
+			"label": "Model",
+			"reqd": 1,
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "calls",
+			"fieldtype": "Int",
+			"label": "Calls",
+			"default": "0",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "refused",
+			"fieldtype": "Int",
+			"label": "Refused",
+			"default": "0"
+		},
+		{
+			"fieldname": "input_tokens",
+			"fieldtype": "Int",
+			"label": "Input Tokens",
+			"default": "0"
+		},
+		{
+			"fieldname": "output_tokens",
+			"fieldtype": "Int",
+			"label": "Output Tokens",
+			"default": "0"
+		},
+		{
+			"fieldname": "cache_read_tokens",
+			"fieldtype": "Int",
+			"label": "Cache Read Tokens",
+			"default": "0"
+		},
+		{
+			"fieldname": "cache_write_tokens",
+			"fieldtype": "Int",
+			"label": "Cache Write Tokens",
+			"default": "0"
+		},
+		{
+			"fieldname": "web_searches",
+			"fieldtype": "Int",
+			"label": "Web Searches",
+			"default": "0"
+		},
+		{
+			"fieldname": "usd_cost",
+			"fieldtype": "Currency",
+			"label": "Our Cost",
+			"options": "USD",
+			"default": "0",
+			"in_list_view": 1
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "AI Proxy Usage",
+	"owner": "Administrator",
+	"sort_field": "date",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "Hosted AI per site, day, purpose and model (065b §3). Counts and cost only: no prompt or reply is kept.",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	],
+	"autoname": "Prompt",
+	"in_create": 1
+}

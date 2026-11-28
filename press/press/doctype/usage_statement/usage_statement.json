@@ -1,0 +1,255 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"site",
+		"period",
+		"revision",
+		"billable",
+		"status",
+		"column_break_1",
+		"posted_on",
+		"post_error",
+		"fte_section",
+		"fte_peak",
+		"fte_peak_date",
+		"fte_billed",
+		"fte_by_tier",
+		"storage_section",
+		"storage_avg_gb",
+		"storage_peak_gb",
+		"storage_media_avg_gb",
+		"credits_section",
+		"credits_opening",
+		"credits_granted",
+		"credits_packs",
+		"credits_used",
+		"column_break_2",
+		"credits_expired",
+		"credits_overage",
+		"credits_closing",
+		"credits_by_category",
+		"metrics_section",
+		"metrics"
+	],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "period",
+			"fieldtype": "Data",
+			"label": "Period",
+			"reqd": 1,
+			"in_list_view": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "revision",
+			"fieldtype": "Int",
+			"label": "Revision",
+			"default": "1",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "billable",
+			"fieldtype": "Check",
+			"label": "Billable",
+			"default": "1"
+		},
+		{
+			"fieldname": "status",
+			"fieldtype": "Select",
+			"label": "Status",
+			"options": "Draft\nPosted\nFailed",
+			"default": "Draft",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "posted_on",
+			"fieldtype": "Datetime",
+			"label": "Posted On",
+			"read_only": 1
+		},
+		{
+			"fieldname": "post_error",
+			"fieldtype": "Small Text",
+			"label": "Post Error",
+			"read_only": 1
+		},
+		{
+			"fieldname": "fte_section",
+			"fieldtype": "Section Break",
+			"label": "FTE"
+		},
+		{
+			"fieldname": "fte_peak",
+			"fieldtype": "Float",
+			"label": "Peak FTE",
+			"precision": "1"
+		},
+		{
+			"fieldname": "fte_peak_date",
+			"fieldtype": "Date",
+			"label": "Peak On"
+		},
+		{
+			"fieldname": "fte_billed",
+			"fieldtype": "Float",
+			"label": "Billed FTE",
+			"precision": "1"
+		},
+		{
+			"fieldname": "fte_by_tier",
+			"fieldtype": "JSON",
+			"label": "Peak by Tier"
+		},
+		{
+			"fieldname": "storage_section",
+			"fieldtype": "Section Break",
+			"label": "Storage"
+		},
+		{
+			"fieldname": "storage_avg_gb",
+			"fieldtype": "Float",
+			"label": "Average GB",
+			"precision": "2"
+		},
+		{
+			"fieldname": "storage_peak_gb",
+			"fieldtype": "Float",
+			"label": "Peak GB",
+			"precision": "2"
+		},
+		{
+			"fieldname": "storage_media_avg_gb",
+			"fieldtype": "Float",
+			"label": "Media Average GB",
+			"precision": "2",
+			"description": "The media bucket alone (045b §3); already in the average."
+		},
+		{
+			"fieldname": "credits_section",
+			"fieldtype": "Section Break",
+			"label": "Credits"
+		},
+		{
+			"fieldname": "credits_opening",
+			"fieldtype": "Float",
+			"label": "Opening Balance",
+			"precision": "2"
+		},
+		{
+			"fieldname": "credits_granted",
+			"fieldtype": "Float",
+			"label": "Granted",
+			"precision": "2"
+		},
+		{
+			"fieldname": "credits_packs",
+			"fieldtype": "Float",
+			"label": "Packs",
+			"precision": "2"
+		},
+		{
+			"fieldname": "credits_used",
+			"fieldtype": "Float",
+			"label": "Used",
+			"precision": "2"
+		},
+		{
+			"fieldname": "column_break_2",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "credits_expired",
+			"fieldtype": "Float",
+			"label": "Expired",
+			"precision": "2"
+		},
+		{
+			"fieldname": "credits_overage",
+			"fieldtype": "Float",
+			"label": "Overage",
+			"precision": "2"
+		},
+		{
+			"fieldname": "credits_closing",
+			"fieldtype": "Float",
+			"label": "Closing Balance",
+			"precision": "2"
+		},
+		{
+			"fieldname": "credits_by_category",
+			"fieldtype": "JSON",
+			"label": "Used by Category"
+		},
+		{
+			"fieldname": "metrics_section",
+			"fieldtype": "Section Break",
+			"label": "Capacity metrics"
+		},
+		{
+			"fieldname": "metrics",
+			"fieldtype": "JSON",
+			"label": "Metrics",
+			"description": "Not billed (agora 014 §10)."
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "Usage Statement",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "One site's month for aretenic.com to invoice (agora 014 §2). Totals only: nothing names a person.",
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	],
+	"autoname": "hash",
+	"in_create": 1
+}
