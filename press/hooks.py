@@ -346,9 +346,10 @@ scheduler_events = {
 		"0 3 1 * *": ["press.messaging.usage.monthly_statements"],
 		# ARETENIC (ADR 045c §4): each school's FTE, read late so a month's last day is in
 		"30 23 * * *": ["press.credits.statements.daily_fte"],
-		# ARETENIC (ADR 101a §5-§6): yesterday's lecture video in credits, once Mux's hourly
+		# ARETENIC (ADR 101a §5-§6; a Scheduled Job Type is named after the last two parts of its
+	# method, so not `usage.daily`, which is R2's): yesterday's lecture video in credits, once Mux's hourly
 		# delivery figures are 12 hours old; then what went unwatched leaves Mux
-		"0 14 * * *": ["press.video.usage.daily"],
+		"0 14 * * *": ["press.video.usage.daily_video"],
 		# ARETENIC (ADR 045c §5-§6, agora 014 §2): last month's usage statements, then this month's
 		# credit value and grants
 		"15 3 1 * *": [

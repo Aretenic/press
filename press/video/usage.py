@@ -138,7 +138,7 @@ def bill_day(day) -> list[str]:
 	return done
 
 
-def daily() -> None:
+def daily_video() -> None:
 	"""Yesterday's video, and anything unwatched long enough leaves Mux."""
 	from press.video import assets
 
