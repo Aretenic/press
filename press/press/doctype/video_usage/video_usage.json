@@ -1,0 +1,120 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 18:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"site",
+		"date",
+		"stored_minutes",
+		"download_stored_minutes",
+		"column_break_1",
+		"delivered_minutes",
+		"delivered_audio_minutes",
+		"usd_cost",
+		"credits"
+	],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "date",
+			"fieldtype": "Date",
+			"label": "Date",
+			"reqd": 1,
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "stored_minutes",
+			"fieldtype": "Float",
+			"label": "Stored Minutes",
+			"precision": "2"
+		},
+		{
+			"fieldname": "download_stored_minutes",
+			"fieldtype": "Float",
+			"label": "Download Files Stored (minutes)",
+			"precision": "2"
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "delivered_minutes",
+			"fieldtype": "Float",
+			"label": "Delivered Minutes (video)",
+			"precision": "2",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "delivered_audio_minutes",
+			"fieldtype": "Float",
+			"label": "Delivered Minutes (audio only)",
+			"precision": "2"
+		},
+		{
+			"fieldname": "usd_cost",
+			"fieldtype": "Currency",
+			"label": "Cost (USD)",
+			"options": "USD",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "credits",
+			"fieldtype": "Float",
+			"label": "Credits",
+			"precision": "2"
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 18:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "Video Usage",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "One site's lecture video for a day: minutes stored and watched (101a §6).",
+	"autoname": "format:{site}|{date}",
+	"in_create": 1,
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	]
+}

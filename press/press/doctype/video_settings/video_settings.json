@@ -1,0 +1,164 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 18:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"enabled",
+		"base_url",
+		"mux_token_id",
+		"mux_token_secret",
+		"column_break_keys",
+		"signing_key_id",
+		"signing_private_key",
+		"webhook_secret",
+		"unwatched_days",
+		"prices_section",
+		"storage_per_minute_month",
+		"delivery_per_minute",
+		"delivery_720p_per_minute",
+		"delivery_audio_per_minute",
+		"column_break_prices",
+		"video_download_preparation",
+		"video_download_storage",
+		"audio_download_storage"
+	],
+	"fields": [
+		{
+			"fieldname": "enabled",
+			"fieldtype": "Check",
+			"label": "Enabled",
+			"default": "0",
+			"description": "Stream Aretenic lecture video through Mux (Aretenic ADR 101a)."
+		},
+		{
+			"fieldname": "base_url",
+			"fieldtype": "Data",
+			"label": "Base URL",
+			"description": "What sites call, e.g. https://ai.aretenic.com/video. Pushed into each site's config. Mux's webhook goes to <base>/v1/mux."
+		},
+		{
+			"fieldname": "mux_token_id",
+			"fieldtype": "Data",
+			"label": "Mux Access Token ID"
+		},
+		{
+			"fieldname": "mux_token_secret",
+			"fieldtype": "Password",
+			"label": "Mux Access Token Secret"
+		},
+		{
+			"fieldname": "column_break_keys",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "signing_key_id",
+			"fieldtype": "Data",
+			"label": "Mux Signing Key ID",
+			"description": "Signed playback (101a §3): POST /system/v1/signing-keys."
+		},
+		{
+			"fieldname": "signing_private_key",
+			"fieldtype": "Password",
+			"label": "Mux Signing Private Key",
+			"length": 4000,
+			"description": "As Mux returned it: base64 of the PEM."
+		},
+		{
+			"fieldname": "webhook_secret",
+			"fieldtype": "Password",
+			"label": "Mux Webhook Signing Secret"
+		},
+		{
+			"fieldname": "unwatched_days",
+			"fieldtype": "Int",
+			"label": "Remove from Mux after Days Unwatched",
+			"default": "90",
+			"description": "101a §5. The next play sends it again."
+		},
+		{
+			"fieldname": "prices_section",
+			"fieldtype": "Section Break",
+			"label": "Mux Prices (USD)",
+			"description": "Basic quality, tier 1, from mux.com/pricing. Free monthly minutes are our margin, not passed on (101a §6)."
+		},
+		{
+			"fieldname": "storage_per_minute_month",
+			"fieldtype": "Float",
+			"label": "Storage per Minute per Month (1080p)",
+			"default": "0.003",
+			"precision": "6"
+		},
+		{
+			"fieldname": "delivery_per_minute",
+			"fieldtype": "Float",
+			"label": "Delivery per Minute (1080p)",
+			"default": "0.001",
+			"precision": "6"
+		},
+		{
+			"fieldname": "delivery_720p_per_minute",
+			"fieldtype": "Float",
+			"label": "Delivery per Minute (720p or less)",
+			"default": "0.0008",
+			"precision": "6"
+		},
+		{
+			"fieldname": "delivery_audio_per_minute",
+			"fieldtype": "Float",
+			"label": "Delivery per Minute (audio only)",
+			"default": "8e-05",
+			"precision": "6"
+		},
+		{
+			"fieldname": "column_break_prices",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "video_download_preparation",
+			"fieldtype": "Float",
+			"label": "720p Download: Preparation per Minute",
+			"default": "0.008",
+			"precision": "6"
+		},
+		{
+			"fieldname": "video_download_storage",
+			"fieldtype": "Float",
+			"label": "720p Download: Storage per Minute per Month",
+			"default": "0.0006",
+			"precision": "6"
+		},
+		{
+			"fieldname": "audio_download_storage",
+			"fieldtype": "Float",
+			"label": "Audio Download: Storage per Minute per Month",
+			"default": "6e-05",
+			"precision": "6"
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 18:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "Video Settings",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "Lecture video through Mux for Aretenic sites (Aretenic ADR 101a): our account behind a proxy, use counted in credits.",
+	"issingle": 1,
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"write": 1,
+			"create": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1
+		}
+	]
+}

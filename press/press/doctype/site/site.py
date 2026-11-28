@@ -598,6 +598,10 @@ class Site(Document, TagHelpers):
 
 		# ARETENIC (ADR 065b §2): an Aretenic site starts with its hosted-AI token in its config
 		ensure_site_ai(self)
+		from press.video.tokens import ensure_site_video
+
+		# ARETENIC (ADR 101a §2): and its video token
+		ensure_site_video(self)
 
 		if not self.setup_wizard_status_check_next_retry_on:
 			self.setup_wizard_status_check_next_retry_on = now_datetime()
@@ -5510,6 +5514,10 @@ def process_archive_site_job_update(job: "AgentJob"):
 
 	# ARETENIC (ADR 065b §2): the same for its hosted-AI token
 	revoke_ai(str(job.site), "Site archived")
+	from press.video.tokens import revoke as revoke_video
+
+	# ARETENIC (ADR 101a §2): and its video token
+	revoke_video(str(job.site), "Site archived")
 
 	# The backup is in the Archive Site job, even when the upstream job finishes last
 	archive_job = job if job.job_type == "Archive Site" else other_job
@@ -5551,6 +5559,10 @@ def process_install_app_site_job_update(job):
 
 		# ARETENIC (ADR 065b §2): installing aretenic issues its hosted-AI token
 		ensure_site_ai(site)
+		from press.video.tokens import ensure_site_video
+
+		# ARETENIC (ADR 101a §2): and its video token
+		ensure_site_video(site)
 
 	if updated_status != site.status:
 		frappe.db.set_value("Site", job.site, "status", updated_status)
@@ -5730,6 +5742,11 @@ def process_rename_site_job_update(job):  # noqa: C901
 		# ARETENIC (ADR 065b §2): the same for its hosted-AI token
 		if frappe.db.exists("AI Token", {"site": job.site, "status": "Active"}):
 			provision_ai(Site("Site", job.site), reason="Site renamed")
+		from press.video.tokens import provision as provision_video
+
+		# ARETENIC (ADR 101a §2): and its video token
+		if frappe.db.exists("Video Token", {"site": job.site, "status": "Active"}):
+			provision_video(Site("Site", job.site), reason="Site renamed")
 
 	elif "Failure" in (first, second):
 		updated_status = "Broken"

@@ -1,0 +1,218 @@
+{
+	"actions": [],
+	"creation": "2026-11-28 18:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"site",
+		"source",
+		"title",
+		"status",
+		"error",
+		"column_break_1",
+		"mux_asset_id",
+		"playback_id",
+		"duration",
+		"resolution_tier",
+		"last_played",
+		"removed_on",
+		"downloads_section",
+		"video_download",
+		"video_rendition_id",
+		"video_rendition_name",
+		"column_break_2",
+		"audio_download",
+		"audio_rendition_id",
+		"captions_section",
+		"wanted_tracks",
+		"applied_tracks"
+	],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "source",
+			"fieldtype": "Data",
+			"label": "Source",
+			"length": 500,
+			"reqd": 1,
+			"search_index": 1,
+			"description": "The site's file URL for the R2 master."
+		},
+		{
+			"fieldname": "title",
+			"fieldtype": "Data",
+			"label": "Title",
+			"length": 500
+		},
+		{
+			"fieldname": "status",
+			"fieldtype": "Select",
+			"label": "Status",
+			"options": "Preparing\nReady\nErrored\nRemoved",
+			"default": "Preparing",
+			"in_list_view": 1,
+			"in_standard_filter": 1
+		},
+		{
+			"fieldname": "error",
+			"fieldtype": "Small Text",
+			"label": "Error",
+			"read_only": 1
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "mux_asset_id",
+			"fieldtype": "Data",
+			"label": "Mux Asset ID",
+			"read_only": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "playback_id",
+			"fieldtype": "Data",
+			"label": "Playback ID",
+			"read_only": 1
+		},
+		{
+			"fieldname": "duration",
+			"fieldtype": "Float",
+			"label": "Duration (seconds)",
+			"read_only": 1,
+			"precision": "2"
+		},
+		{
+			"fieldname": "resolution_tier",
+			"fieldtype": "Data",
+			"label": "Resolution Tier",
+			"read_only": 1
+		},
+		{
+			"fieldname": "last_played",
+			"fieldtype": "Datetime",
+			"label": "Last Played",
+			"read_only": 1,
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "removed_on",
+			"fieldtype": "Datetime",
+			"label": "Removed On",
+			"read_only": 1
+		},
+		{
+			"fieldname": "downloads_section",
+			"fieldtype": "Section Break",
+			"label": "Downloads"
+		},
+		{
+			"fieldname": "video_download",
+			"fieldtype": "Select",
+			"label": "Video Download",
+			"options": "\nPreparing\nReady\nErrored",
+			"read_only": 1
+		},
+		{
+			"fieldname": "video_rendition_id",
+			"fieldtype": "Data",
+			"label": "Video Rendition ID",
+			"read_only": 1
+		},
+		{
+			"fieldname": "video_rendition_name",
+			"fieldtype": "Data",
+			"label": "Video Rendition File",
+			"read_only": 1
+		},
+		{
+			"fieldname": "column_break_2",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "audio_download",
+			"fieldtype": "Select",
+			"label": "Audio Download",
+			"options": "\nPreparing\nReady\nErrored",
+			"read_only": 1
+		},
+		{
+			"fieldname": "audio_rendition_id",
+			"fieldtype": "Data",
+			"label": "Audio Rendition ID",
+			"read_only": 1
+		},
+		{
+			"fieldname": "captions_section",
+			"fieldtype": "Section Break",
+			"label": "Captions"
+		},
+		{
+			"fieldname": "wanted_tracks",
+			"fieldtype": "Long Text",
+			"label": "Wanted Tracks",
+			"read_only": 1,
+			"description": "The captions the site last sent (JSON)."
+		},
+		{
+			"fieldname": "applied_tracks",
+			"fieldtype": "Long Text",
+			"label": "Applied Tracks",
+			"read_only": 1,
+			"description": "Mux text tracks by language, with the hash each was made from (JSON)."
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-11-28 18:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "Video Asset",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "A lecture video's Mux copy (101a §1-§5). The site's R2 file stays the master.",
+	"autoname": "hash",
+	"in_create": 1,
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	]
+}

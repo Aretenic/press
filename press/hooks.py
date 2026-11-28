@@ -346,6 +346,9 @@ scheduler_events = {
 		"0 3 1 * *": ["press.messaging.usage.monthly_statements"],
 		# ARETENIC (ADR 045c §4): each school's FTE, read late so a month's last day is in
 		"30 23 * * *": ["press.credits.statements.daily_fte"],
+		# ARETENIC (ADR 101a §5-§6): yesterday's lecture video in credits, once Mux's hourly
+		# delivery figures are 12 hours old; then what went unwatched leaves Mux
+		"0 14 * * *": ["press.video.usage.daily"],
 		# ARETENIC (ADR 045c §5-§6, agora 014 §2): last month's usage statements, then this month's
 		# credit value and grants
 		"15 3 1 * *": [
@@ -568,6 +571,8 @@ page_renderer = [
 	"press.geocoding.proxy.GeocodingProxyRenderer",
 	# ARETENIC (ADR 065b): hosted AI for Aretenic sites
 	"press.ai.proxy.AIProxyRenderer",
+	# ARETENIC (ADR 101a): lecture video through Mux for Aretenic sites
+	"press.video.proxy.VideoProxyRenderer",
 	"press.messaging.proxy.MessagingProxyRenderer",
 ]
 
