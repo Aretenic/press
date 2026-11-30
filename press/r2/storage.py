@@ -38,6 +38,14 @@ LOCK_RULE_ID = "aretenic-backup-lock"
 #: accepts them, and restores strip them (a restore must never point a site at another's bucket).
 MEDIA_CONFIG_KEYS = ("r2_account_id", "r2_bucket", "r2_endpoint", "r2_access_key_id", "r2_secret_access_key")
 
+#: The school's pages upload straight to its media bucket with a signed PUT, and play captions and
+#: files from it (ADR 041 §3a). Only this rule is Press's; any other rule on the bucket is kept.
+CORS_RULE_ID = "aretenic-site-uploads"
+CORS_METHODS = ["GET", "HEAD", "PUT"]
+CORS_HEADERS = ["content-type"]
+CORS_EXPOSE = ["ETag"]
+CORS_MAX_AGE = 3600
+
 PURPOSE_FIELD = {"Site Backups": "r2_backup_bucket", "Site Media": "r2_media_bucket"}
 SUFFIX = {"Site Backups": "backups", "Site Media": "media"}
 
@@ -76,6 +84,8 @@ def ensure_site_storage(site: Site) -> None:
 			site.set(field, bucket)
 		else:
 			site.db_set(field, bucket)
+
+	ensure_media_cors(site.name or site._get_site_name(site.subdomain), site.r2_media_bucket, client)
 
 	config = get_media_config(site.r2_media_bucket)
 	ensure_internal_config_keys()
@@ -189,6 +199,52 @@ def get_cluster_binlog_bucket(cluster: str) -> str | None:
 		locked=True,
 		avoid_location=locations["media"],
 	)
+
+
+def site_origins(site: str) -> list[str]:
+	"""Every address the school's pages are served from: its own name and its domains."""
+	domains = {site, *frappe.get_all("Site Domain", filters={"site": site}, pluck="domain")}
+	return sorted(f"https://{d}" for d in domains if d)
+
+
+def ensure_media_cors(site: str, bucket: str | None = None, client: Client | None = None) -> None:
+	"""Let the school's own pages, and no other, upload to and read from its media bucket."""
+	bucket = bucket or frappe.db.get_value("Site", site, "r2_media_bucket")
+	if not bucket or not is_enabled():
+		return
+	client = client or get_client()
+	rule = {
+		"id": CORS_RULE_ID,
+		"allowed": {"origins": site_origins(site), "methods": CORS_METHODS, "headers": CORS_HEADERS},
+		"exposeHeaders": CORS_EXPOSE,
+		"maxAgeSeconds": CORS_MAX_AGE,
+	}
+	rules = client.get_cors_rules(bucket)
+	if rule in rules:
+		return
+	client.set_cors_rules(bucket, [r for r in rules if r.get("id") != CORS_RULE_ID] + [rule])
+
+
+def refresh_media_cors(site: str) -> None:
+	"""After a domain is added or removed, or the site renamed (queued, so it never blocks those)."""
+	frappe.enqueue(
+		"press.r2.storage.ensure_media_cors",
+		site=site,
+		job_id=f"r2-media-cors::{site}",
+		deduplicate=True,
+		enqueue_after_commit=True,
+	)
+
+
+def backfill_media_cors() -> list[str]:
+	"""Schools whose bucket predates the rule (2026-11-29). Idempotent."""
+	done = []
+	for site in frappe.get_all(
+		"Site", filters={"r2_media_bucket": ("is", "set"), "status": ("!=", "Archived")}, pluck="name"
+	):
+		ensure_media_cors(site)
+		done.append(site)
+	return done
 
 
 def _ensure_lock(client: Client, bucket: str) -> None:

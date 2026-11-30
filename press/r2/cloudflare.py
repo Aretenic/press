@@ -22,6 +22,7 @@ TIMEOUT = 30
 
 BUCKET_EXISTS = 10004
 BUCKET_NOT_FOUND = 10006
+CORS_NOT_FOUND = 10059
 ITEM_WRITE_PERMISSION = "Workers R2 Storage Bucket Item Write"
 
 
@@ -45,11 +46,20 @@ class Client:
 	def s3_endpoint(self) -> str:
 		return s3_endpoint(self.account_id)
 
-	def request(self, method: str, path: str, body: dict | None = None, params: dict | None = None):
+	def request(
+		self,
+		method: str,
+		path: str,
+		body: dict | None = None,
+		params: dict | None = None,
+		headers: dict | None = None,
+	):
 		url = f"{BASE_URL}/accounts/{self.account_id}{path}"
 		for attempt in range(1, MAX_ATTEMPTS + 1):
 			try:
-				response = self.session.request(method, url, json=body, params=params, timeout=TIMEOUT)
+				response = self.session.request(
+					method, url, json=body, params=params, headers=headers, timeout=TIMEOUT
+				)
 			except (requests.Timeout, requests.ConnectionError):
 				# Only reads are retried: a POST that timed out may still have created the resource.
 				if method != "GET" or attempt == MAX_ATTEMPTS:
@@ -94,6 +104,19 @@ class Client:
 	def set_lock_rules(self, bucket: str, rules: list[dict]) -> None:
 		self.request("PUT", f"/r2/buckets/{bucket}/lock", {"rules": rules})
 
+	def get_cors_rules(self, bucket: str) -> list[dict]:
+		name, headers = _jurisdiction(bucket)
+		try:
+			return (self.request("GET", f"/r2/buckets/{name}/cors", headers=headers) or {}).get("rules", [])
+		except CloudflareAPIError as e:
+			if CORS_NOT_FOUND in e.codes:
+				return []
+			raise
+
+	def set_cors_rules(self, bucket: str, rules: list[dict]) -> None:
+		name, headers = _jurisdiction(bucket)
+		self.request("PUT", f"/r2/buckets/{name}/cors", {"rules": rules}, headers=headers)
+
 	# S3 keys
 
 	def permission_group_id(self, name: str) -> str:
@@ -136,6 +159,14 @@ class Client:
 
 	def delete_token(self, token_id: str) -> None:
 		self.request("DELETE", f"/tokens/{token_id}")
+
+
+def _jurisdiction(bucket: str) -> tuple[str, dict | None]:
+	"""A bucket under a jurisdiction is named `eu_<name>` by Press; the API wants the bare name and
+	the jurisdiction in a header."""
+	if bucket.startswith("eu_"):
+		return bucket[3:], {"cf-r2-jurisdiction": "eu"}
+	return bucket, None
 
 
 def s3_endpoint(account_id: str) -> str:

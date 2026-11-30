@@ -82,6 +82,10 @@ class SiteDomain(Document):
 		return agent
 
 	def after_insert(self):
+		from press.r2.storage import refresh_media_cors
+
+		# ARETENIC (ADR 041 §3a): the school's uploads to R2 come from this domain too
+		refresh_media_cors(self.site)
 		if self.default:
 			return
 
@@ -185,6 +189,10 @@ class SiteDomain(Document):
 
 	def after_delete(self):
 		self.delete_tls_certificate()
+		from press.r2.storage import refresh_media_cors
+
+		# ARETENIC (ADR 041 §3a): and no longer from this one
+		refresh_media_cors(self.site)
 
 	def delete_tls_certificate(self):
 		frappe.delete_doc("TLS Certificate", self.tls_certificate)

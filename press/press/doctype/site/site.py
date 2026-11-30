@@ -5747,6 +5747,10 @@ def process_rename_site_job_update(job):  # noqa: C901
 		# ARETENIC (ADR 101a §2): and its video token
 		if frappe.db.exists("Video Token", {"site": job.site, "status": "Active"}):
 			provision_video(Site("Site", job.site), reason="Site renamed")
+		from press.r2.storage import refresh_media_cors
+
+		# ARETENIC (ADR 041 §3a): uploads now come from the new name
+		refresh_media_cors(job.site)
 
 	elif "Failure" in (first, second):
 		updated_status = "Broken"
