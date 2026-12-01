@@ -49,8 +49,12 @@ def site_name(site: Site) -> str:
 
 
 def ensure_site_ai(site: Site) -> None:
-	"""Give an Aretenic site a token unless it already has one. Idempotent."""
-	if not is_enabled() or not has_aretenic(site):
+	"""Give an Aretenic site a token unless it already has one. Idempotent.
+
+	The token is the site's identity towards Press, not an AI grant: security signals (Aretenic 104
+	§7) use it with hosted AI off, and the AI routes check `ai.enabled()` on every call. So it only
+	needs the base URL the site will call."""
+	if not base_url() or not has_aretenic(site):
 		return
 	if not site.is_new() and frappe.db.exists("AI Token", {"site": site.name, "status": "Active"}):
 		return

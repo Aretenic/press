@@ -32,6 +32,8 @@ HELP_CALLS = {
 	("POST", "ai/v1/help/ask"),
 	("POST", "ai/v1/help/escalate"),
 }
+# Security signals (Aretenic ADR 104 §7): only the token and address are checked, never hosted AI.
+SECURITY_SIGNAL = ("POST", "ai/v1/security/signal")
 ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_VERSION = "2023-06-01"
 MAX_BODY = 8 * 1024 * 1024  # images are base64 in the body (aretenic 072a)
@@ -200,6 +202,31 @@ def help_call(site: str, call: tuple) -> Response:
 	)
 
 
+def security_call(site: str) -> Response:
+	"""A security signal to aretenic.com (ADR 104 §7). Never billed, and on whether or not AI is on."""
+	from press.ai import security
+
+	if (frappe.request.content_length or 0) > security.MAX_BODY:
+		raise Refused(413, "request_too_large", "Request too large")
+	try:
+		body = json.loads(frappe.request.get_data() or b"{}")
+	except ValueError:
+		raise Refused(400, "invalid_request_error", "The body is not JSON") from None
+	try:
+		result = security.relay(site, body)
+	except security.SignalRefused as e:
+		kind = {400: "invalid_request_error", 413: "request_too_large", 429: "rate_limit_error"}.get(
+			e.status, "api_error"
+		)
+		raise Refused(e.status, kind, e.message) from None
+	return Response(
+		json.dumps(result, default=str),
+		status=200,
+		content_type="application/json",
+		headers={"Cache-Control": "no-store"},
+	)
+
+
 def models() -> Response:
 	"""The allowed models, in the shape of Anthropic's list, for the site's model picker and its
 	connection test (aretenic decisions/090 §7)."""
@@ -233,9 +260,11 @@ class AIProxyRenderer:
 
 	def render(self):
 		try:
+			call = (frappe.request.method, self.path)
+			if call == SECURITY_SIGNAL:  # before the AI switch: signals flow with hosted AI off
+				return security_call(authenticate())
 			if not ai.enabled():
 				raise Refused(503, "api_error", "Hosted AI is not configured")
-			call = (frappe.request.method, self.path)
 			if call not in (("POST", MESSAGES), ("GET", MODELS), *HELP_CALLS):
 				raise Refused(404, "not_found_error", "Not found")
 			site = authenticate()
