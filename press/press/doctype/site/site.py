@@ -65,6 +65,7 @@ from press.press.doctype.site.site_plan_utils import (
 	get_available_warranty_quota_for_server,
 	get_next_allowed_dedicated_product_warranty_change_date,
 )
+from press.press.doctype.team_change.pending_request import cancel_transfer_requests, transfer_action
 from press.press.doctype.team_change.team_change import request_transfer
 from press.saas.doctype.product_trial.product_trial import create_free_app_subscription
 from press.utils.jobs import has_job_timeout_exceeded
@@ -95,6 +96,7 @@ from press.press.doctype.site_activity.site_activity import log_site_activity
 from press.press.doctype.site_analytics.site_analytics import create_site_analytics
 from press.press.doctype.site_config.site_config import (
 	decode_json_config_value,
+	decode_number_config_value,
 	parse_json_config_value,
 )
 from press.press.doctype.site_plan.site_plan import get_plan_config
@@ -705,6 +707,9 @@ class Site(Document, TagHelpers):
 			)
 
 	def validate_site_plan(self):  # noqa: C901
+		if self.is_new() and not getattr(self, "subscription_plan", None) and not is_system_user():
+			# a site without a plan gets no subscription and is never billed
+			frappe.throw("Please select a plan for the site.")  # nosemgrep
 		if hasattr(self, "subscription_plan") and self.subscription_plan:
 			"""
 			If `release_groups` in site plan is empty, then site can be deployed in any release group.
@@ -1035,7 +1040,7 @@ class Site(Document, TagHelpers):
 			row.type = key_type
 
 			if key_type == "Number":
-				key_value = int(row.value) if isinstance(row.value, float | int) else json.loads(row.value)
+				key_value = decode_number_config_value(row.value)
 			elif key_type == "Boolean":
 				key_value = (
 					row.value if isinstance(row.value, bool) else bool(sbool(json.loads(cstr(row.value))))
@@ -2463,6 +2468,12 @@ class Site(Document, TagHelpers):
 		request_transfer(self, team_mail_id, reason, title=self.host_name or self.name)
 
 	@dashboard_whitelist()
+	@team_guard.only_admin()
+	def cancel_change_team_request(self):
+		"""Withdraw the transfer request before the receiving team accepts it"""
+		cancel_transfer_requests(self)
+
+	@dashboard_whitelist()
 	@site_action(["Active", "Broken"])
 	def login_as_admin(self, reason=None):
 		sid = self.login(reason=reason)
@@ -3413,6 +3424,28 @@ class Site(Document, TagHelpers):
 		self.update_site_status_on_proxy("activated")
 		self.reactivate_app_subscriptions()
 
+	def get_restore_hold(self) -> str | None:
+		"""The status that a hold gives the site. A restore replaces the status with Pending, so read the hold."""
+		if not self.get_config_value_for_key("maintenance_mode"):
+			return None
+		# Support can restore a suspended site. Activate keeps suspended_at, so also need maintenance_mode.
+		return "Suspended" if self.suspended_at else "Inactive"
+
+	def activate_after_restore(self):
+		"""A restore marks the site Active, so also remove the hold of a deactivated site."""
+		if self.get_restore_hold() != "Inactive":
+			return
+		log_site_activity(self.name, "Activate Site", "Restore")
+		self.update_site_config({"maintenance_mode": 0})
+		self.update_site_status_on_proxy("activated")
+
+	def keep_suspension_after_restore(self, restore_ran: bool):
+		"""The Pending save of the restore enabled the subscription again."""
+		if restore_ran:
+			# A restored config file turns maintenance_mode off on the server
+			self.update_site_config({"maintenance_mode": 1})
+		self.disable_subscription()
+
 	@frappe.whitelist()
 	def suspend(self, reason=None, skip_reload=False):
 		log_site_activity(self.name, "Suspend Site", reason)
@@ -4182,12 +4215,15 @@ class Site(Document, TagHelpers):
 				"button_label": "Manage",
 				"doc_method": "dummy",
 			},
-			{
-				"action": "Transfer site",
-				"description": "Transfer ownership of this site to another team",
-				"button_label": "Transfer",
-				"doc_method": "send_change_team_request",
-			},
+			transfer_action(
+				self,
+				{
+					"action": "Transfer site",
+					"description": "Transfer ownership of this site to another team",
+					"button_label": "Transfer",
+					"doc_method": "send_change_team_request",
+				},
+			),
 			{
 				"action": "Version upgrade",
 				"description": "Upgrade your site to a major version",
@@ -5257,6 +5293,13 @@ def update_backup_restoration_test_status(job, updated_status):
 		status_map[updated_status],
 	)
 	frappe.db.commit()
+	if status_map[updated_status] == "Failure":
+		from press.press.doctype.backup_restoration_test.backup_test import (
+			alert_backup_restoration_test_failure,
+		)
+
+		url = frappe.utils.get_url_to_form("Backup Restoration Test", backup_tests[0])
+		alert_backup_restoration_test_failure(f"Test site {job.site} is broken: {url}")
 
 
 def process_new_site_job_update(job):  # noqa: C901
@@ -5604,23 +5647,32 @@ def process_marketplace_hooks_for_backup_restore(apps_from_backup: set[str], sit
 			marketplace_app_hook(app=app, site=site, op="uninstall")
 
 
-def process_restore_job_update(job, force=False):
-	"""
-	force: force updates apps table sync
-	"""
-	updated_status = {
+def get_status_after_restore(job_status: str, hold: str | None) -> str:
+	"""A restore that did not run keeps the hold. A restore that ran lifts a deactivation, not a suspension."""
+	if hold == "Suspended" and job_status in ("Success", "Delivery Failure"):
+		return "Suspended"
+	if hold == "Inactive" and job_status == "Delivery Failure":
+		return "Inactive"
+	return {
 		"Pending": "Pending",
 		"Running": "Installing",
 		"Success": "Active",
 		"Failure": "Broken",
 		"Delivery Failure": "Active",
-	}[job.status]
+	}[job_status]
 
-	site_status = frappe.get_value("Site", job.site, "status")
-	if force or updated_status != site_status:
+
+def process_restore_job_update(job, force=False):
+	"""
+	force: force updates apps table sync
+	"""
+	site = Site("Site", job.site)
+	hold = site.get_restore_hold()
+	updated_status = get_status_after_restore(job.status, hold)
+
+	if force or updated_status != site.status:
 		if job.status == "Success":
 			apps_from_backup: list[str] = [line.split()[0] for line in job.output.splitlines() if line]
-			site = Site("Site", job.site)
 			is_unified_server = frappe.db.get_value("Server", site.server, "is_unified_server")
 			# Only noticed this on unified servers
 			if is_unified_server:
@@ -5632,9 +5684,12 @@ def process_restore_job_update(job, force=False):
 			site.db_set("creation_failed", None)
 			site.db_set("fatal_site_update", None)
 			site.db_set("database_name", None)
+			site.activate_after_restore()
 
 		elif job.status == "Failure":
 			frappe.db.set_value("Site", job.site, "creation_failed", frappe.utils.now())
+		if hold == "Suspended" and job.status in ("Success", "Failure", "Delivery Failure"):
+			site.keep_suspension_after_restore(restore_ran=job.status != "Delivery Failure")
 		frappe.db.set_value("Site", job.site, "status", updated_status)
 		create_site_status_update_webhook_event(job.site)
 

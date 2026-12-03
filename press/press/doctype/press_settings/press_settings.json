@@ -221,6 +221,7 @@
 		"column_break_pqic",
 		"raven_secret_access_key",
 		"raven_incidents_channel",
+		"disable_press_job_failure_alerts",
 		"marketplace_tab",
 		"marketplace_settings_section",
 		"max_allowed_screenshots",
@@ -1856,9 +1857,10 @@
 			"label": "General"
 		},
 		{
+			"description": "Public IPs or networks of the Press production host, one per line. Server firewalls always allow them. During a move to a new host, list the old and the new IP.",
 			"fieldname": "production_server_ip",
-			"fieldtype": "Data",
-			"label": "Production Server IP"
+			"fieldtype": "Small Text",
+			"label": "Production Server IPs"
 		},
 		{
 			"default": "30",
@@ -2068,6 +2070,13 @@
 			"fieldname": "geocoding_base_url",
 			"fieldtype": "Data",
 			"label": "Geocoding Proxy URL"
+		},
+		{
+			"default": "0",
+			"description": "Stop posting to the server alerts channel when a Create Server, Archive Server or Resize Server job fails",
+			"fieldname": "disable_press_job_failure_alerts",
+			"fieldtype": "Check",
+			"label": "Disable Press Job Failure Alerts"
 		}
 	],
 	"issingle": 1,

@@ -107,6 +107,7 @@ class Team(Document):
 		free_account: DF.Check
 		free_credits_allocated: DF.Check
 		github_access_token: DF.Data | None
+		github_installations_enabled: DF.Check
 		hybrid_servers_enabled: DF.Check
 		introduction: DF.SmallText | None
 		is_code_server_user: DF.Check
@@ -191,6 +192,7 @@ class Team(Document):
 		"company_logo",
 		"hybrid_servers_enabled",
 		"relaxed_permissions",
+		"github_installations_enabled",
 		"upi_autopay_enabled",
 		"default_razorpay_mandate",
 		"tier",

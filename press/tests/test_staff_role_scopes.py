@@ -36,7 +36,6 @@ SHELL_ROLES = {
 HYBRID_ROLE = "Press Hybrid Server Manager"
 
 SYSTEM_MANAGER_ONLY = {
-	"Bare Metal Inventory",
 	"Build Cache Shell",
 	"Certificate Authority",
 	# Aretenic: holds the per-site geocoding tokens (ADR 053)
@@ -99,6 +98,7 @@ SECRET_FIELDS = {
 
 # Secrets that SREs need, and support does not
 INFRASTRUCTURE_SECRET_FIELDS = {
+	"Bare Metal Inventory": ["root_password", "bmc_password", "default_password"],
 	"Cluster": ["frappe_compute_api_key"],
 	"Monitor Server": ["webhook_token"],
 	"Storage Integration Subscription": ["secret_key"],
@@ -137,7 +137,11 @@ PROFILE_SCOPES = {
 	"Press Finance": (["Invoice", "Site Plan", "Payout Order"], ["Site", "Server", "Team"]),
 	"Press Product Team": (["Product Trial", "Saas App", "Dashboard Banner"], ["Site", "Invoice"]),
 	"Press Marketplace Team": (["Marketplace App", "App Release Approval Request"], ["Server", "Invoice"]),
-	"Press Partnerships": (["Partner Lead", "Partner Tier", "ERPNext Consultant"], ["Site", "Invoice"]),
+	# Web Form for the PMM feedback form, which lives on the site and not in Press
+	"Press Partnerships": (
+		["Partner Lead", "Partner Tier", "ERPNext Consultant", "Web Form"],
+		["Site", "Invoice"],
+	),
 }
 
 
@@ -203,6 +207,12 @@ class TestStaffRoleScopes(FrappeTestCase):
 			"Has Role", {"parenttype": "Role Profile", "parent": "Press Employee"}, pluck="role"
 		)
 		self.assertEqual(set(roles), {"Press Employee", "Press User"})
+
+	def test_partnerships_profile_gives_the_pmm_and_web_form_roles(self):
+		roles = frappe.get_all(
+			"Has Role", {"parenttype": "Role Profile", "parent": "Press Partnerships"}, pluck="role"
+		)
+		self.assertEqual(set(roles), {"Partner Manager", "Partner Excellence", "Website Manager"})
 
 	def test_saving_an_employee_keeps_the_base_roles_next_to_a_job_profile(self):
 		user = frappe.get_doc("User", create_staff_user("Press Employee", "Press Support Engineer"))
