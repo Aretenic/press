@@ -41,11 +41,14 @@ DISK_FULL_ALERT_WINDOW_HOURS = 6
 TELEGRAM_NOTIFICATION_TEMPLATE = """
 *{{ status }}* - *{{ severity }}*: {{ rule.name }} on {{ combined_alerts }} instances
 
-{{ rule.description }}
+{{ description }}
 
 Instances:
 {%- for instance in instances %}
 	- [{{ instance["name"] }}]({{ instance["link"] }}) [→]({{ instance["name"] }})
+{%- if instance["description"] and instance["description"] != description %}
+		{{ instance["description"] }}
+{%- endif %}
 {%- endfor %}
 
 {% if labels -%}
@@ -243,6 +246,8 @@ class AlertmanagerWebhookLog(Document):
 			{
 				"name": alert["labels"]["instance"],
 				"doctype": alert["labels"].get("doctype", self.guess_doctype(alert["labels"]["instance"])),
+				# Aretenic: Prometheus has already filled in this alert's {{ $labels.* }}
+				"description": escape_markdown(alert.get("annotations", {}).get("description", "")),
 			}
 			for alert in self.parsed["alerts"][:20]
 		]
@@ -254,8 +259,29 @@ class AlertmanagerWebhookLog(Document):
 			if instance["doctype"]:
 				instance["link"] = get_url_to_form(instance["doctype"], instance["name"])
 
-		context.update({"instances": self.instances, "labels": labels, "rule": rule})
+		context.update(
+			{
+				"instances": self.instances,
+				"labels": labels,
+				"rule": rule,
+				"description": self.rendered_description(rule),
+			}
+		)
 		return frappe.render_template(TELEGRAM_NOTIFICATION_TEMPLATE, context)
+
+	def rendered_description(self, rule: PrometheusAlertRule) -> str:
+		"""Aretenic: the rule's description as Prometheus rendered it for this group.
+
+		The rule's own text still holds {{ $labels.* }} placeholders. Alertmanager's common annotation is
+		the rendered text when every alert in the group shares it; when they differ, each instance line
+		carries its own and the placeholder text is left out.
+		"""
+		common = self.parsed.get("commonAnnotations", {}).get("description")
+		if common:
+			return escape_markdown(common)
+		if "{{" in (rule.description or ""):
+			return ""
+		return rule.description or ""
 
 	def guess_doctype(self, name):
 		doctypes = [
@@ -336,6 +362,14 @@ class AlertmanagerWebhookLog(Document):
 				frappe.db.commit()  # commit inside filelock to avoid deadlock when inserting in gap
 		except Exception:
 			log_error("Incident creation failed")
+
+
+def escape_markdown(text: str) -> str:
+	"""Aretenic: Telegram's legacy Markdown rejects the whole message over one unmatched '_' (as in
+	the R2 job name media_backup), so label values filled into a description are escaped."""
+	for char in ("_", "*", "`", "["):
+		text = text.replace(char, "\\" + char)
+	return text
 
 
 def instances_in_payload(payload: str) -> set[str]:

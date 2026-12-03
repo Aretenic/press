@@ -208,3 +208,42 @@ class TestRavenNotification(FrappeTestCase):
 		message, channel = send_raven_message.call_args.args
 		self.assertEqual(channel, "Frappe Cloud-alerts")
 		self.assertIn(self.rule.name, message)
+
+
+class TestTelegramMessage(FrappeTestCase):
+	"""Aretenic: the message shows Prometheus's rendered description, not the rule's {{ $labels }} text."""
+
+	def setUp(self):
+		self.rule = create_test_prometheus_alert_rule(name="R2 Job Stale")
+		frappe.db.set_value(
+			self.rule.doctype,
+			self.rule.name,
+			"description",
+			"R2 job {{ $labels.exported_job }} has not succeeded",
+		)
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def message(self, descriptions: list[str]) -> str:
+		log = create_test_alertmanager_webhook_log(alert=self.rule, instance="press.example.com")
+		payload = json.loads(log.payload)
+		alert = payload["alerts"][0]
+		payload["alerts"] = [
+			{**alert, "annotations": {"description": description}} for description in descriptions
+		]
+		common = descriptions[0] if len(set(descriptions)) == 1 else None
+		payload["commonAnnotations"] = {"description": common} if common else {}
+		log.payload = json.dumps(payload)
+		return log.generate_telegram_message()
+
+	def test_shared_description_is_the_rendered_one(self):
+		message = self.message(["R2 job offsite_rotation has not succeeded"])
+		self.assertIn("R2 job offsite\\_rotation has not succeeded", message)
+		self.assertNotIn("$labels", message)
+
+	def test_each_alert_shows_its_own_description_when_they_differ(self):
+		message = self.message(["R2 job media_backup a.example.com", "R2 job media_backup b.example.com"])
+		self.assertIn("media\\_backup a.example.com", message)
+		self.assertIn("media\\_backup b.example.com", message)
+		self.assertNotIn("$labels", message)
