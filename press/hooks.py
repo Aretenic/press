@@ -301,6 +301,8 @@ scheduler_events = {
 		"press.press.doctype.server.server_monitoring.alert_on_failed_public_group_builds",
 		# "press.press.doctype.team.team.auto_trust_teams_with_consecutive_paid_invoices",
 		"press.press.doctype.database_server.database_server.upload_audit_logs_to_s3",
+		# ARETENIC (ADR 091a §5): finished speech jobs nobody fetched leave AssemblyAI
+		"press.speech.proxy.forget_unfetched_speech",
 	],
 	"hourly_long": [
 		"press.press.doctype.scheduled_deploy_settings.scheduled_deploy_settings.deploy_scheduled_release_groups",
@@ -552,6 +554,8 @@ before_request = [
 	"press.ai.proxy.before_request",
 	# ARETENIC (ADR 094): the same for the messaging proxy
 	"press.messaging.proxy.before_request",
+	# ARETENIC (ADR 091a): and for the speech proxy, whose key comes as AssemblyAI's Authorization
+	"press.speech.proxy.before_request",
 	"press.overrides.before_request",
 	"press.access.staff_roles.use_saved_document",
 	"press.access.staff_roles.check_staff_role",
@@ -577,6 +581,8 @@ page_renderer = [
 	"press.ai.proxy.AIProxyRenderer",
 	# ARETENIC (ADR 101a): lecture video through Mux for Aretenic sites
 	"press.video.proxy.VideoProxyRenderer",
+	# ARETENIC (ADR 091a): speech through our AssemblyAI account for Aretenic sites
+	"press.speech.proxy.SpeechProxyRenderer",
 	"press.messaging.proxy.MessagingProxyRenderer",
 ]
 

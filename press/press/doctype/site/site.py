@@ -604,6 +604,10 @@ class Site(Document, TagHelpers):
 
 		# ARETENIC (ADR 101a §2): and its video token
 		ensure_site_video(self)
+		from press.speech.tokens import ensure_site_speech
+
+		# ARETENIC (ADR 091a §6): and its speech token
+		ensure_site_speech(self)
 
 		if not self.setup_wizard_status_check_next_retry_on:
 			self.setup_wizard_status_check_next_retry_on = now_datetime()

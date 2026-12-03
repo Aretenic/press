@@ -44,6 +44,11 @@ SYSTEM_MANAGER_ONLY = {
 	# Aretenic: hosted messaging's Twilio and AWS keys and the per-site tokens (ADR 094)
 	"Messaging Account",
 	"Messaging Settings",
+	# Aretenic: our Anthropic/OpenAI, Mux and AssemblyAI keys, and credit pricing (065b, 101a, 091a, 045c)
+	"AI Proxy Settings",
+	"Video Settings",
+	"Speech Settings",
+	"Credit Settings",
 	"Mpesa Setup",
 	"Payment Gateway",
 	"Press Settings",

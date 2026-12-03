@@ -1,0 +1,99 @@
+{
+	"actions": [],
+	"creation": "2026-12-03 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"site",
+		"status",
+		"column_break_1",
+		"revoked_on",
+		"revoke_reason",
+		"token_hash"
+	],
+	"fields": [
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1
+		},
+		{
+			"fieldname": "status",
+			"fieldtype": "Select",
+			"label": "Status",
+			"options": "Active\nRevoked",
+			"default": "Active",
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "revoked_on",
+			"fieldtype": "Datetime",
+			"label": "Revoked On",
+			"read_only": 1
+		},
+		{
+			"fieldname": "revoke_reason",
+			"fieldtype": "Data",
+			"label": "Revoke Reason",
+			"read_only": 1
+		},
+		{
+			"fieldname": "token_hash",
+			"fieldtype": "Data",
+			"label": "Token Hash",
+			"read_only": 1,
+			"search_index": 1
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-12-03 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "Speech Token",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "One speech token per Aretenic site, kept as its SHA-256 (091a §6, as 053 §3).",
+	"autoname": "hash",
+	"in_create": 1,
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	]
+}

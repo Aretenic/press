@@ -1,0 +1,143 @@
+{
+	"actions": [],
+	"creation": "2026-12-03 12:00:00.000000",
+	"doctype": "DocType",
+	"engine": "InnoDB",
+	"field_order": [
+		"transcript_id",
+		"site",
+		"status",
+		"speaker_labels",
+		"model",
+		"column_break_1",
+		"audio_seconds",
+		"usd_cost",
+		"credits",
+		"billed",
+		"finished_on"
+	],
+	"fields": [
+		{
+			"fieldname": "transcript_id",
+			"fieldtype": "Data",
+			"label": "AssemblyAI Transcript ID",
+			"reqd": 1,
+			"unique": 1,
+			"read_only": 1
+		},
+		{
+			"fieldname": "site",
+			"fieldtype": "Link",
+			"label": "Site",
+			"options": "Site",
+			"reqd": 1,
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"search_index": 1,
+			"read_only": 1
+		},
+		{
+			"fieldname": "status",
+			"fieldtype": "Select",
+			"label": "Status",
+			"options": "Submitted\nDeleted\nDelete Failed",
+			"default": "Submitted",
+			"in_list_view": 1,
+			"in_standard_filter": 1,
+			"read_only": 1,
+			"description": "Deleted: gone from AssemblyAI. The transcript is never kept here (091a §7)."
+		},
+		{
+			"fieldname": "speaker_labels",
+			"fieldtype": "Check",
+			"label": "Speaker Labels",
+			"read_only": 1
+		},
+		{
+			"fieldname": "model",
+			"fieldtype": "Data",
+			"label": "Model",
+			"read_only": 1
+		},
+		{
+			"fieldname": "column_break_1",
+			"fieldtype": "Column Break",
+			"label": ""
+		},
+		{
+			"fieldname": "audio_seconds",
+			"fieldtype": "Float",
+			"label": "Audio Seconds",
+			"read_only": 1,
+			"in_list_view": 1
+		},
+		{
+			"fieldname": "usd_cost",
+			"fieldtype": "Currency",
+			"label": "USD Cost",
+			"options": "USD",
+			"precision": "4",
+			"read_only": 1
+		},
+		{
+			"fieldname": "credits",
+			"fieldtype": "Float",
+			"label": "Credits",
+			"precision": "2",
+			"read_only": 1
+		},
+		{
+			"fieldname": "billed",
+			"fieldtype": "Check",
+			"label": "Billed",
+			"read_only": 1
+		},
+		{
+			"fieldname": "finished_on",
+			"fieldtype": "Datetime",
+			"label": "Finished On",
+			"read_only": 1
+		}
+	],
+	"index_web_pages_for_search": 0,
+	"links": [],
+	"modified": "2026-12-03 12:00:00.000000",
+	"modified_by": "Administrator",
+	"module": "Press",
+	"name": "Speech Proxy Job",
+	"owner": "Administrator",
+	"sort_field": "creation",
+	"sort_order": "DESC",
+	"states": [],
+	"description": "One AssemblyAI job a site submitted through the speech proxy (091a §5): no audio, no text.",
+	"autoname": "field:transcript_id",
+	"in_create": 1,
+	"permissions": [
+		{
+			"role": "System Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1,
+			"email": 1,
+			"share": 1,
+			"write": 1,
+			"create": 1,
+			"delete": 1
+		},
+		{
+			"role": "Press Infrastructure Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		},
+		{
+			"role": "Press Billing Manager",
+			"read": 1,
+			"report": 1,
+			"export": 1,
+			"print": 1
+		}
+	]
+}
