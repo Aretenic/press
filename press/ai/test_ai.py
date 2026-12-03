@@ -39,7 +39,7 @@ def _reply(usage, status=200):
 	return response
 
 
-class TestAIProxy(FrappeTestCase):
+class ProxyCase(FrappeTestCase):
 	def setUp(self):
 		if not frappe.db.exists("Server", SERVER):
 			server = frappe.new_doc("Server")
@@ -96,6 +96,8 @@ class TestAIProxy(FrappeTestCase):
 	def body(self, **extra):
 		return {"model": MODEL, "max_tokens": 1000, "messages": [{"role": "user", "content": "Hi"}], **extra}
 
+
+class TestAIProxy(ProxyCase):
 	def test_a_call_is_forwarded_with_our_key_priced_and_spent_in_credits(self):
 		usage = {
 			"input_tokens": 1_000_000,
@@ -165,3 +167,107 @@ class TestAIProxy(FrappeTestCase):
 		self.assertNotIn("claude-fable-5-2", ids)
 		self.assertFalse(listed["has_more"])
 		self.assertEqual(self.call({}, path="ai/v1/models", method="GET", token="stolen").status_code, 401)
+
+
+def _openai_reply(usage, status=200):
+	response = MagicMock()
+	response.status_code = status
+	response.json.return_value = {
+		"object": "chat.completion",
+		"choices": [{"index": 0, "message": {"role": "assistant", "content": "{}"}, "finish_reason": "stop"}],
+		"usage": usage,
+	}
+	response.content = json.dumps(response.json.return_value).encode()
+	response.headers = {"x-request-id": "req_oa"}
+	return response
+
+
+GPT = "gpt-5.1"
+CHAT = "ai/openai/v1/chat/completions"
+
+
+class TestAIProxyOpenAI(ProxyCase):
+	"""OpenAI models for grading panels: served only while Press offers them, priced and spent the
+	same way, and never a route to tools, streaming or a model under the wrong provider."""
+
+	def offer_openai(self, on=1):
+		s = frappe.get_single(ai.SETTINGS)
+		s.update({"openai_enabled": on, "openai_api_key": "sk-oa"})  # pragma: allowlist secret
+		s.save(ignore_permissions=True)
+		frappe.clear_document_cache(ai.SETTINGS, ai.SETTINGS)
+
+	def chat(self, **extra):
+		body = {"model": GPT, "messages": [{"role": "user", "content": "Hi"}], **extra}
+		return self.call(body, path=CHAT)
+
+	def test_openai_is_refused_and_unlisted_until_press_offers_it(self):
+		self.offer_openai(0)
+		with patch.object(proxy.requests, "post") as post:
+			refused = self.chat()
+		post.assert_not_called()
+		self.assertEqual(refused.status_code, 403)
+		self.assertEqual(json.loads(refused.get_data())["error"]["code"], "openai_not_offered")
+		listed = json.loads(self.call({}, path="ai/openai/v1/models", method="GET").get_data())
+		self.assertEqual(listed["data"], [])
+
+	def test_an_openai_call_is_forwarded_priced_and_spent_in_credits(self):
+		self.offer_openai()
+		usage = {
+			"prompt_tokens": 1_000_000,
+			"completion_tokens": 100_000,
+			"prompt_tokens_details": {"cached_tokens": 200_000},
+		}
+		with patch.object(proxy.requests, "post", return_value=_openai_reply(usage)) as post:
+			response = self.chat(max_completion_tokens=50_000)
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(post.call_args.args[0], proxy.OPENAI_URL)
+		sent = post.call_args.kwargs
+		self.assertEqual(sent["headers"]["Authorization"], "Bearer sk-oa")
+		self.assertEqual(sent["json"]["max_completion_tokens"], 4000)  # capped
+		self.assertIs(sent["json"]["store"], False)
+		# 800k at $1.25 = $1.00, 200k cached at $0.125 = $0.025, 100k out at $10 = $1.00
+		self.assertEqual(response.headers["x-aretenic-cost-usd"], "2.025000")
+		self.assertEqual(float(response.headers["x-aretenic-credits"]), 202.5)
+		row = frappe.get_doc(ai.USAGE, f"{SITE}|{nowdate()}|Task|{GPT}")
+		self.assertEqual((row.calls, row.input_tokens, row.cache_read_tokens), (1, 800_000, 200_000))
+
+	def test_an_unlimited_openai_call_gets_the_cap(self):
+		self.offer_openai()
+		with patch.object(proxy.requests, "post", return_value=_openai_reply({})) as post:
+			self.chat()
+		self.assertEqual(post.call_args.kwargs["json"]["max_completion_tokens"], 4000)
+
+	def test_openai_takes_no_tools_streaming_or_models_of_the_other_provider(self):
+		self.offer_openai()
+		with patch.object(proxy.requests, "post") as post:
+			tool = {"type": "function", "function": {"name": "f"}}
+			self.assertEqual(self.chat(tools=[tool]).status_code, 400)
+			self.assertEqual(self.chat(stream=True).status_code, 400)
+			self.assertEqual(self.chat(store=True).status_code, 400)
+			self.assertEqual(self.chat(model=MODEL).status_code, 400)
+			self.assertEqual(self.call(self.body(model=GPT)).status_code, 400)  # not on Anthropic's route
+			self.assertEqual(self.call({}, path="ai/openai/v1/files", method="GET").status_code, 404)
+		post.assert_not_called()
+
+	def test_each_route_lists_its_own_models(self):
+		self.offer_openai()
+		openai_ids = [
+			m["id"]
+			for m in json.loads(self.call({}, path="ai/openai/v1/models", method="GET").get_data())["data"]
+		]
+		anthropic_ids = [
+			m["id"] for m in json.loads(self.call({}, path="ai/v1/models", method="GET").get_data())["data"]
+		]
+		self.assertIn(GPT, openai_ids)
+		self.assertNotIn(MODEL, openai_ids)
+		self.assertIn(MODEL, anthropic_ids)
+		self.assertNotIn(GPT, anthropic_ids)
+
+	def test_spent_credits_stop_openai_too(self):
+		self.offer_openai()
+		frappe.db.set_value(credits.GRANT, {"site": SITE}, "remaining", 0)
+		with patch.object(proxy.requests, "post") as post:
+			refused = self.chat()
+		post.assert_not_called()
+		self.assertEqual(refused.status_code, 402)
+		self.assertEqual(json.loads(refused.get_data())["error"]["code"], "credits_exhausted")

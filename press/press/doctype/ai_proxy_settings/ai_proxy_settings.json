@@ -8,6 +8,9 @@
 		"base_url",
 		"anthropic_api_key",
 		"help_api_key",
+		"openai_section",
+		"openai_enabled",
+		"openai_api_key",
 		"limits_section",
 		"max_output_tokens",
 		"web_search_usd_per_1000",
@@ -43,6 +46,25 @@
 			"fieldtype": "Password",
 			"label": "Help API Key",
 			"description": "A separate key with its own spending limit, for in-app help (102 §5)."
+		},
+		{
+			"fieldname": "openai_section",
+			"fieldtype": "Section Break",
+			"label": "OpenAI"
+		},
+		{
+			"fieldname": "openai_enabled",
+			"fieldtype": "Check",
+			"label": "Offer OpenAI Models",
+			"default": "0",
+			"description": "Let hosted schools use the OpenAI models allowed in AI Model Price, for example in a grading panel. Off: schools need their own OpenAI or OpenRouter key."
+		},
+		{
+			"fieldname": "openai_api_key",
+			"fieldtype": "Password",
+			"label": "OpenAI API Key",
+			"depends_on": "openai_enabled",
+			"description": "For schools' AI tasks on OpenAI models. OpenAI does not train on API data by default; zero retention needs an agreement with OpenAI."
 		},
 		{
 			"fieldname": "limits_section",
@@ -102,7 +124,7 @@
 	],
 	"index_web_pages_for_search": 0,
 	"links": [],
-	"modified": "2026-11-28 12:00:00.000000",
+	"modified": "2026-12-03 12:00:00.000000",
 	"modified_by": "Administrator",
 	"module": "Press",
 	"name": "AI Proxy Settings",

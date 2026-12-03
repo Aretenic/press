@@ -20,6 +20,7 @@ TOKEN = "AI Token"
 PRICE = "AI Model Price"
 USAGE = "AI Proxy Usage"
 TASK, HELP = "Task", "Help"
+ANTHROPIC, OPENAI = "Anthropic", "OpenAI"
 
 # Anthropic's list prices per million tokens (claude-api reference, cached 2026-11-03). Created once;
 # operators keep them current on Desk. Cache writes are 1.25x input for 5 minutes, 2x for an hour.
@@ -28,6 +29,13 @@ STARTING_PRICES = {
 	"claude-sonnet-5-5": (2.0, 10.0, 0.10),
 	"claude-haiku-5-5": (0.10, 0.50, 0.01),
 	"claude-fable-5-2": (8.0, 40.0, 0.20),
+}
+# OpenAI's list prices per million tokens (input, output, cached input), for grading panels that need
+# a second family (aretenic 091 §6). OpenAI caches by itself and bills no cache writes. Check them on
+# Desk before turning OpenAI on.
+STARTING_OPENAI_PRICES = {
+	"gpt-5.1": (1.25, 10.0, 0.125),
+	"gpt-5-mini": (0.25, 2.0, 0.025),
 }
 
 
@@ -43,31 +51,56 @@ def base_url() -> str:
 	return (settings().base_url or "").rstrip("/")
 
 
-def api_key(purpose: str = TASK) -> str | None:
-	field = "help_api_key" if purpose == HELP else "anthropic_api_key"
+def api_key(purpose: str = TASK, provider: str = ANTHROPIC) -> str | None:
+	if provider == OPENAI:
+		field = "openai_api_key"
+	else:
+		field = "help_api_key" if purpose == HELP else "anthropic_api_key"
 	return get_decrypted_password(SETTINGS, SETTINGS, field, raise_exception=False)
 
 
+def openai_offered() -> bool:
+	"""OpenAI models are served only while the check is on and our key is set (065b, 2026-12-03)."""
+	return bool(settings().openai_enabled and api_key(TASK, OPENAI))
+
+
 def seed_prices() -> None:
-	for model, (inp, out, read) in STARTING_PRICES.items():
+	# Rows from before the provider column are Anthropic's.
+	frappe.db.sql("update `tabAI Model Price` set provider = %s where ifnull(provider, '') = ''", ANTHROPIC)
+	rows = [(m, ANTHROPIC, p, round(p[0] * 1.25, 4), round(p[0] * 2, 4)) for m, p in STARTING_PRICES.items()]
+	rows += [(m, OPENAI, p, 0, 0) for m, p in STARTING_OPENAI_PRICES.items()]
+	for model, provider, (inp, out, read), write, write_1h in rows:
 		if frappe.db.exists(PRICE, model):
 			continue
 		frappe.get_doc(
 			{
 				"doctype": PRICE,
 				"model": model,
+				"provider": provider,
 				"enabled": 1,
 				"input_per_mtok": inp,
 				"output_per_mtok": out,
 				"cache_read_per_mtok": read,
-				"cache_write_per_mtok": round(inp * 1.25, 4),
-				"cache_write_1h_per_mtok": round(inp * 2, 4),
+				"cache_write_per_mtok": write,
+				"cache_write_1h_per_mtok": write_1h,
 			}
 		).insert(ignore_permissions=True)
 
 
-def price_of(model: str):
-	return frappe.db.get_value(PRICE, {"model": model, "enabled": 1}, "*", as_dict=True)
+def price_of(model: str, provider: str = ANTHROPIC):
+	"""An allowed model's price row, only under the provider that sells it."""
+	return frappe.db.get_value(PRICE, {"model": model, "enabled": 1, "provider": provider}, "*", as_dict=True)
+
+
+def openai_usage(usage: dict) -> dict:
+	"""A Chat Completions `usage` in the Messages API's shape, so `cost` and `count` take both.
+	Cached prompt tokens are part of `prompt_tokens`; reasoning tokens are part of `completion_tokens`."""
+	cached = int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+	return {
+		"input_tokens": max(int(usage.get("prompt_tokens") or 0) - cached, 0),
+		"output_tokens": int(usage.get("completion_tokens") or 0),
+		"cache_read_input_tokens": cached,
+	}
 
 
 def cost(price, usage: dict) -> float:
