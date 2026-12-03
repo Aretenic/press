@@ -18,7 +18,10 @@ def record_success(job: str, site: str | None = None) -> None:
 
 
 def last_successes() -> list[tuple[str, str, float]]:
-	"""(job, site, unix time) for every recorded job; site is empty for jobs not run per site."""
+	"""(job, site, unix time) for every recorded job; site is empty for jobs not run per site.
+
+	A site that is archived or gone no longer runs its jobs, so its last heartbeat is left out
+	rather than going stale and alerting forever."""
 	rows = frappe.get_all(
 		"DefaultValue",
 		filters={"parent": "__default", "defkey": ("like", f"{PREFIX}:%")},
@@ -28,7 +31,14 @@ def last_successes() -> list[tuple[str, str, float]]:
 	for row in rows:
 		_, job, site = [*row.defkey.split(":", 2), ""][:3]
 		result.append((job, site, float(row.defvalue)))
-	return result
+
+	sites = {site for _, site, _ in result if site}
+	if not sites:
+		return result
+	live = set(
+		frappe.get_all("Site", {"name": ("in", list(sites)), "status": ("!=", "Archived")}, pluck="name")
+	)
+	return [row for row in result if not row[1] or row[1] in live]
 
 
 def _key(job: str, site: str | None) -> str:
