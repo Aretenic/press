@@ -19,6 +19,7 @@ from frappe.utils import add_days, flt, now_datetime
 from press import credits, video
 from press.video import ASSET, AUDIO, AUDIO_RENDITION, VIDEO, VIDEO_RENDITION, MuxError
 
+LECTURE, POST = "Lecture", "Post"  # 101b: a public post's minutes are their own line
 PLAY_HOURS = 6  # a stream token outlives the lecture by this much
 DOWNLOAD_MINUTES = 15  # 101a §10: a download link is valid for minutes
 MAX_TRACKS = 20
@@ -46,65 +47,109 @@ def _language(code: str) -> str:
 	return str(code or "").strip().replace("_", "-")[:20]
 
 
-def wanted_tracks(captions) -> list:
-	"""The captions a site sent, checked: one per language, each an https link with a hash."""
+def _audio_key(language: str) -> str:
+	return f"audio:{language}"
+
+
+def wanted_tracks(captions, audio=None) -> list:
+	"""The captions and dubbed audio a site sent, checked: one of each kind per language, each an
+	https link with a hash. Audio tracks (101b §5) are kept under "audio:<language>", so a caption
+	and a dub in the same language never replace each other."""
 	out, seen = [], set()
-	for c in captions or []:
-		if not isinstance(c, dict):
-			continue
-		language, url = _language(str(c.get("language") or "")), str(c.get("url") or "")
-		if not language or language in seen or not url.startswith("https://"):
-			continue
-		seen.add(language)
-		out.append(
-			{
-				"language": language,
-				"name": str(c.get("name") or language)[:80],
-				"url": url[:2000],
-				"hash": str(c.get("hash") or "")[:64],
-				"closed_captions": bool(c.get("closed_captions")),
-			}
-		)
+	for kind, rows in (("text", captions), ("audio", audio)):
+		for c in rows or []:
+			if not isinstance(c, dict):
+				continue
+			language, url = _language(str(c.get("language") or "")), str(c.get("url") or "")
+			key = language if kind == "text" else _audio_key(language)
+			if not language or key in seen or not url.startswith("https://"):
+				continue
+			seen.add(key)
+			out.append(
+				{
+					"type": kind,
+					"key": key,
+					"language": language,
+					"name": str(c.get("name") or language)[:80],
+					"url": url[:2000],
+					"hash": str(c.get("hash") or "")[:64],
+					"closed_captions": bool(c.get("closed_captions")),
+				}
+			)
 	return out[:MAX_TRACKS]
 
 
 def sync_tracks(doc) -> None:
-	"""Mux's text tracks follow the site's captions (101a §8): a removed or changed caption's track
-	goes, a new or changed one is added. A failure leaves that language for the next play."""
+	"""Mux's tracks follow the site's captions and dubs (101a §8, 101b §5): a removed or changed
+	one's track goes, a new or changed one is added. A failure leaves it for the next play."""
 	if doc.status != "Ready":
 		return
-	wanted = {t["language"]: t for t in json.loads(doc.wanted_tracks or "[]")}
+	wanted = {t.get("key") or t["language"]: t for t in json.loads(doc.wanted_tracks or "[]")}
 	applied = json.loads(doc.applied_tracks or "{}")
-	for language, track in list(applied.items()):
-		if wanted.get(language, {}).get("hash") != track.get("hash"):
+	for key, track in list(applied.items()):
+		if wanted.get(key, {}).get("hash") != track.get("hash"):
 			try:
 				video.delete_track(doc.mux_asset_id, track["id"])
 			except MuxError:
 				continue
-			applied.pop(language)
-	for language, track in wanted.items():
-		if language in applied:
+			applied.pop(key)
+	for key, track in wanted.items():
+		if key in applied:
 			continue
 		try:
 			data = video.add_track(doc.mux_asset_id, track)
 		except MuxError:
-			frappe.log_error(title="Video: caption track not added", message=f"{doc.name} {language}")
+			frappe.log_error(title="Video: track not added", message=f"{doc.name} {key}")
 			continue
-		applied[language] = {"id": data.get("id"), "hash": track["hash"]}
+		applied[key] = {"id": data.get("id"), "hash": track["hash"]}
 	doc.applied_tracks = json.dumps(applied, sort_keys=True)
 
 
 def _ready_reply(doc) -> dict:
 	seconds = int(flt(doc.duration)) + PLAY_HOURS * 3600
 	pid = doc.playback_id
+	applied = json.loads(doc.applied_tracks or "{}")
 	return {
 		"status": "ready",
 		"src": f"{video.STREAM}/{pid}.m3u8?token={video.sign(pid, 'v', seconds)}",
 		"poster": f"{video.IMAGE}/{pid}/thumbnail.webp?token={video.sign(pid, 't', seconds)}",
-		"languages": sorted(json.loads(doc.applied_tracks or "{}")),
+		"languages": sorted(k for k in applied if not k.startswith("audio:")),
+		"audio_languages": sorted(k.removeprefix("audio:") for k in applied if k.startswith("audio:")),
 		"duration": flt(doc.duration),
 		"downloads": {VIDEO: doc.video_download or "", AUDIO: doc.audio_download or ""},
 	}
+
+
+def _purpose(body: dict) -> str:
+	return POST if body.get("purpose") == "post" else LECTURE
+
+
+def _create(site: str, source: str, body: dict) -> dict:
+	"""The first play of a video, or the first since it left Mux: Mux fetches the master."""
+	url = str(body.get("url") or "")
+	if not url.startswith("https://"):
+		return {"status": "missing"}
+	try:
+		data = video.create_asset(site, source, url, body.get("title"))
+	except MuxError as e:
+		frappe.log_error(title="Video: asset not created", message=f"{site} {e}")
+		return {"status": "local", "reason": "unavailable"}
+	playback = (data.get("playback_ids") or [{}])[0].get("id")
+	frappe.get_doc(
+		{
+			"doctype": ASSET,
+			"site": site,
+			"source": source,
+			"title": str(body.get("title") or "")[:500],
+			"status": "Preparing",
+			"mux_asset_id": data.get("id"),
+			"playback_id": playback,
+			"purpose": _purpose(body),
+			"wanted_tracks": json.dumps(wanted_tracks(body.get("captions"), body.get("audio"))),
+			"last_played": now_datetime(),
+		}
+	).insert(ignore_permissions=True)
+	return {"status": "preparing"}
 
 
 def play(site: str, body: dict) -> dict:
@@ -113,34 +158,14 @@ def play(site: str, body: dict) -> dict:
 	if video.eu_only(site):
 		return {"status": "local", "reason": "eu"}
 	name = find(site, source)
-	captions = body.get("captions")
 	if not name:
-		url = str(body.get("url") or "")
-		if not url.startswith("https://"):
-			return {"status": "missing"}
-		try:
-			data = video.create_asset(site, source, url, body.get("title"))
-		except MuxError as e:
-			frappe.log_error(title="Video: asset not created", message=f"{site} {e}")
-			return {"status": "local", "reason": "unavailable"}
-		playback = (data.get("playback_ids") or [{}])[0].get("id")
-		frappe.get_doc(
-			{
-				"doctype": ASSET,
-				"site": site,
-				"source": source,
-				"title": str(body.get("title") or "")[:500],
-				"status": "Preparing",
-				"mux_asset_id": data.get("id"),
-				"playback_id": playback,
-				"wanted_tracks": json.dumps(wanted_tracks(captions)),
-				"last_played": now_datetime(),
-			}
-		).insert(ignore_permissions=True)
-		return {"status": "preparing"}
+		return _create(site, source, body)
 	doc = frappe.get_doc(ASSET, name)
-	if captions is not None:
-		doc.wanted_tracks = json.dumps(wanted_tracks(captions))
+	captions, audio = body.get("captions"), body.get("audio")
+	if captions is not None or audio is not None:
+		doc.wanted_tracks = json.dumps(wanted_tracks(captions, audio))
+	if _purpose(body) == POST:  # a lecture's file later shown on a public post counts as a post's
+		doc.purpose = POST
 	if doc.status == "Errored":
 		doc.save(ignore_permissions=True)
 		return {"status": "local", "reason": "errored"}

@@ -11,6 +11,7 @@
 		"column_break_1",
 		"delivered_minutes",
 		"delivered_audio_minutes",
+		"post_delivered_minutes",
 		"usd_cost",
 		"credits"
 	],
@@ -63,6 +64,12 @@
 			"precision": "2"
 		},
 		{
+			"fieldname": "post_delivered_minutes",
+			"fieldtype": "Float",
+			"label": "Post Delivered Minutes",
+			"description": "Of the minutes delivered, those of videos on public website posts."
+		},
+		{
 			"fieldname": "usd_cost",
 			"fieldtype": "Currency",
 			"label": "Cost (USD)",
@@ -78,7 +85,7 @@
 	],
 	"index_web_pages_for_search": 0,
 	"links": [],
-	"modified": "2026-11-28 18:00:00.000000",
+	"modified": "2026-11-30 13:34:56.032427",
 	"modified_by": "Administrator",
 	"module": "Press",
 	"name": "Video Usage",

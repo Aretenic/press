@@ -276,3 +276,48 @@ class TestVideo(FrappeTestCase):
 		# 100 min at $0.001 + 20 at $0.0008 + 10 at $0.00008 + a day of 10 stored minutes at $0.003/month
 		self.assertAlmostEqual(row.usd_cost, 0.1 + 0.016 + 0.0008 + 10 * 0.003 / (365 / 12), places=6)
 		self.assertGreater(row.credits, 0)
+
+	def test_a_dub_is_an_audio_track_beside_the_caption_in_its_language(self):
+		"""101b §5: a post's uploaded dub goes to Mux as an audio track, kept apart from the caption
+		in the same language, and a post's video is marked as one."""
+		doc = self.ready_asset()
+		dub = {
+			"language": "pt-BR",
+			"name": "Português",
+			"url": "https://zz-video.example.test/a?s=1",
+			"hash": "a1",
+		}
+		with patch.object(video.requests, "request", return_value=mux_reply({"id": "au-pt"})) as call:
+			_, body = self.play(audio=[dub], purpose="post")
+		sent = call.call_args.kwargs["json"]
+		self.assertEqual((sent["type"], sent["language_code"]), ("audio", "pt-BR"))
+		self.assertNotIn("text_type", sent)
+		self.assertEqual((body["languages"], body["audio_languages"]), (["pt-BR"], ["pt-BR"]))
+		applied = json.loads(frappe.db.get_value(video.ASSET, doc.name, "applied_tracks"))
+		self.assertEqual(applied["audio:pt-BR"]["id"], "au-pt")
+		self.assertEqual(applied["pt-BR"]["id"], "tr-pt")  # the caption is untouched
+		self.assertEqual(frappe.db.get_value(video.ASSET, doc.name, "purpose"), "Post")
+		with patch.object(video.requests, "request", return_value=mux_reply({}, 204)) as call:
+			self.play(audio=[])
+		self.assertEqual(
+			call.call_args.args, ("DELETE", f"{video.MUX_API}/video/v1/assets/mux-a1/tracks/au-pt")
+		)
+
+	def test_a_posts_minutes_are_counted_on_their_own_line(self):
+		doc = self.ready_asset()
+		doc.db_set("purpose", "Post")
+		listing = MagicMock(status_code=200)
+		listing.json.return_value = {
+			"total_row_count": 1,
+			"data": [
+				{
+					"asset_id": "mux-a1",
+					"delivered_seconds": 1200,
+					"delivered_seconds_by_resolution": {"tier_720p": 1200},
+				}
+			],
+		}
+		with patch.object(video.requests, "get", return_value=listing):
+			usage.bill_day(nowdate())
+		row = frappe.get_doc(video.USAGE, f"{SITE}|{nowdate()}")
+		self.assertEqual((row.delivered_minutes, row.post_delivered_minutes), (20, 20))

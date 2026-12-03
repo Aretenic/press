@@ -126,18 +126,19 @@ def add_rendition(mux_asset_id: str, resolution: str) -> dict:
 
 
 def add_track(mux_asset_id: str, track: dict) -> dict:
-	return mux(
-		"POST",
-		f"/video/v1/assets/{mux_asset_id}/tracks",
-		{
-			"url": track["url"],
-			"type": "text",
-			"text_type": "subtitles",
-			"language_code": track["language"],
-			"name": track.get("name") or track["language"],
-			"closed_captions": bool(track.get("closed_captions")),
-		},
-	)
+	"""A caption (text) or a dubbed audio track (101b §5) in one language."""
+	body = {
+		"url": track["url"],
+		"language_code": track["language"],
+		"name": track.get("name") or track["language"],
+	}
+	if track.get("type") == "audio":
+		body["type"] = "audio"
+	else:
+		body.update(
+			{"type": "text", "text_type": "subtitles", "closed_captions": bool(track.get("closed_captions"))}
+		)
+	return mux("POST", f"/video/v1/assets/{mux_asset_id}/tracks", body)
 
 
 def delete_track(mux_asset_id: str, track_id: str) -> None:

@@ -62,19 +62,21 @@ def stored(day) -> dict:
 
 
 def _site_use(day) -> dict:
-	"""{site: {"stored": [...], "delivered": [minutes at 1080p, at 720p or less, audio]}}."""
+	"""{site: {"stored": [...], "delivered": [minutes at 1080p, at 720p or less, audio], "post": the
+	minutes of those on public posts}}."""
 	sites: defaultdict[str, dict[str, list[float]]] = defaultdict(
 		lambda: {"stored": [0.0, 0.0, 0.0], "delivered": [0.0, 0.0, 0.0]}
 	)
 	for site, row in stored(day).items():
 		sites[site]["stored"] = row
-	site_of = dict(frappe.get_all(ASSET, fields=["mux_asset_id", "site"], as_list=True))
+	assets = {a.mux_asset_id: a for a in frappe.get_all(ASSET, fields=["mux_asset_id", "site", "purpose"])}
 	for mux_id, seconds in delivered(day).items():
-		site = site_of.get(mux_id)
-		if site:
-			sites[site]["delivered"] = [
-				a + b / 60 for a, b in zip(sites[site]["delivered"], seconds, strict=False)
-			]
+		asset = assets.get(mux_id)
+		if asset:
+			use = sites[asset.site]
+			use["delivered"] = [a + b / 60 for a, b in zip(use["delivered"], seconds, strict=False)]
+			if asset.purpose == "Post":  # 101b: a public post's minutes, shown on their own
+				use["post"] = use.get("post", 0.0) + sum(seconds) / 60
 	return sites
 
 
@@ -128,6 +130,7 @@ def bill_day(day) -> list[str]:
 				"download_stored_minutes": use["stored"][1] + use["stored"][2],
 				"delivered_minutes": use["delivered"][0] + use["delivered"][1],
 				"delivered_audio_minutes": use["delivered"][2],
+				"post_delivered_minutes": use.get("post", 0.0),
 				"usd_cost": storage_usd + delivery_usd,
 				"credits": _spend(site, use, storage_usd, delivery_usd),
 			}
